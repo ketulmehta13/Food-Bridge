@@ -56,11 +56,11 @@ Your `ngoClaims.service.js` already does this correctly:
   — **keep the time filter**: the expiry job only runs every 5 minutes.
 - `set: { claimedBy: ngoId, claimedAt: now, otpAttempts: 0 }`, then `logClaimAction(CLAIMED)`.
 
-**Missing (please add):** after the claim commits,
-```js
-await donationEvents.claimed(donation); // services/donationEvents.service.js — never throws
-```
-It notifies the donor (in-app, live, email) and sends `donation:removed` to the other nearby NGOs.
+✅ Done: after the claim commits your code calls `donationEvents.claimed(donation)`, which notifies
+the donor (in-app, live, email) and sends `donation:removed` to the other nearby NGOs.
+
+Pending (yours asked me — `TODO(Jay)` in `ngoClaims.service.js`): a `donationEvents.released()`
+event for unclaim / no-show (tell the donor, re-announce `donation:new` to nearby NGOs).
 
 ## 4. Unclaim and no-show
 
@@ -120,8 +120,15 @@ await mongoose.connection.transaction(async (session) => {
   await logClaimAction({ donation: donation._id, ngo: ngoId, actor: ngoId, action: CLAIM_ACTIONS.DISTRIBUTED, session });
   await recordImpact(donation, { session }); // services/impact.service.js — counts exactly once
 });
-await donationEvents.distributed(donation); // after commit: donor notified
+await donationEvents.distributed(donation); // after commit: impact safety net + donor thanked
 ```
+Status after merging your distribute (`ngoDistribution.service.js`): it runs the transaction and
+`donationEvents.distributed()`, but **not `recordImpact` inside the transaction**. To keep impact
+correct now, `donationEvents.distributed()` calls `recordImpact()` itself (idempotent: it counts a
+donation once, so it is a no-op when your transaction already did). Recommended: add
+`await recordImpact(distributed, { session })` inside your transaction so the status change and the
+counters commit together.
+
 Optional distribution photo: upload **before** the transaction with `uploadImage` (§7) and delete
 it with `deleteFile` if the transaction fails. Your NGO dashboard can call `GET /api/impact/me`.
 
@@ -180,7 +187,7 @@ payloads or notifications.
 | K3 | Medium | `routes/auth.routes.js` | `POST /auth/refresh` and `/logout` have no CSRF guard and no rate limit (cookies are `SameSite=None` in production). Add `csrfGuard` + `authLimiter` to every `/api/auth` POST. |
 | K4 | Medium | register flow / `error.middleware.js` | "Duplicate value for email" reveals registered emails. Return a neutral response for an existing email. |
 | K5 | Medium | Render env | Behind Vercel → Render, set `TRUST_PROXY=2`; otherwise every user shares Vercel's IP in the rate limiters. |
-| K6 | Medium | `services/ngoClaims.service.js` | Call `donationEvents.claimed(donation)` after the claim (§3). |
+| K6 | Medium | `services/ngoDistribution.service.js` | Call `recordImpact(distributed, { session })` inside the distribute transaction (§6). Covered meanwhile by `donationEvents.distributed()`. (`claimed()` after claim: ✅ done.) |
 | K7 | Low | `app.js` | API is JSON-only: remove `express.urlencoded` (or `extended: false`) and lower `express.json` to ~100 kb. |
 | K8 | Low | `validators/auth.validator.js` | Use `z.strictObject` so unknown keys (`role`, …) return 400 instead of being silently dropped. |
 | K9 | Low | `middlewares/auth.middleware.js` | Move the DB check into `protect` (or mount `loadCurrentUser` globally after it) and mount `csrfGuard` globally for all `/api` writes, so a future route cannot forget them. |
@@ -196,7 +203,10 @@ the only fix is a major version change — decide together.
 - [x] CSRF header — `axiosInstance` sends it; `csrfGuard` is on donor, NGO and notification routers. Consider making it global (K9).
 - [x] OTP generation is `POST /api/donor/donations/:id/otp` (not GET).
 - [x] Paths use feature prefixes (`/api/donor/...`, `/api/ngo/...`); the owner field is `donor`.
-- [ ] Call `donationEvents.claimed()` after claim (K6).
-- [ ] Build verify-pickup (§5), distribute (§6), no-show job (§4), certificate upload (§7).
+- [x] `donationEvents.claimed()` after claim.
+- [x] Verify pickup (§5) and distribute (§6) built.
+- [ ] `recordImpact` inside the distribute transaction (K6).
+- [ ] No-show job (§4), certificate upload (§7).
+- [ ] Jay: `donationEvents.released()` for unclaim / no-show (your TODO).
 - [ ] Apply K1–K5 before the first production deploy.
 - [ ] Later (agreed): send the pickup OTP to the **donor** by WhatsApp / email / SMS as a backup — never to the NGO.

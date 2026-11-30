@@ -21,6 +21,7 @@ import {
 } from '../../src/services/impact.service.js';
 import { runExpireDonations } from '../../src/services/donationExpiry.service.js';
 import * as donationEvents from '../../src/services/donationEvents.service.js';
+import { markDistributed } from '../../src/services/ngoDistribution.service.js';
 import {
   USER_TYPES,
   DONATION_STATUS as S,
@@ -211,6 +212,24 @@ describe('impact.service', () => {
     const n = await Notification.findOne({ type: T.DONATION_DISTRIBUTED }).lean();
     assert.equal(String(n.user), String(donor._id));
     assert.match(n.message, /30 meals saved/);
+  });
+
+  it("the NGO distribute flow (markDistributed) counts impact exactly once and thanks the donor", async () => {
+    const d = await createDonation(donor, { status: S.PICKED_UP, claimedBy: ngo._id, pickedUpAt: new Date() });
+    await markDistributed(String(ngo._id), String(d._id), { beneficiariesCount: 42 });
+
+    const global = await ImpactStat.findOne({ scope: SCOPE.GLOBAL, month: 'ALL' }).lean();
+    assert.equal(global.mealsSaved, d.totalServings);
+    assert.equal(global.donationsCount, 1);
+    assert.ok((await Donation.findById(d._id).lean()).impactRecordedAt);
+
+    // Calling the event again (e.g. a retry) never double counts.
+    assert.equal(await donationEvents.distributed(await Donation.findById(d._id)), true);
+    assert.equal((await ImpactStat.findOne({ scope: SCOPE.GLOBAL, month: 'ALL' }).lean()).donationsCount, 1);
+
+    const thanks = await Notification.findOne({ type: T.DONATION_DISTRIBUTED }).lean();
+    assert.match(thanks.message, /42 people/);
+    assert.match(thanks.message, /meals saved/);
   });
 
   it('cancelled and expired donations never change impact', async () => {

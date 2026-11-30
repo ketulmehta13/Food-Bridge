@@ -34,6 +34,30 @@ export const DONATION_STATUS = Object.freeze({
   CANCELLED: 'CANCELLED',
 });
 
+export const FOOD_TYPES = Object.freeze({ VEG: 'VEG', NON_VEG: 'NON_VEG', VEGAN: 'VEGAN' });
+
+export const FOOD_CATEGORIES = Object.freeze({
+  COOKED: 'COOKED',
+  RAW: 'RAW',
+  PACKAGED: 'PACKAGED',
+  BAKERY: 'BAKERY',
+  FRUITS_VEGETABLES: 'FRUITS_VEGETABLES',
+  DAIRY: 'DAIRY',
+  BEVERAGES: 'BEVERAGES',
+  OTHER: 'OTHER',
+});
+
+export const FOOD_UNITS = Object.freeze({
+  KG: 'KG',
+  G: 'G',
+  LITRE: 'LITRE',
+  ML: 'ML',
+  PIECES: 'PIECES',
+  PACKETS: 'PACKETS',
+  PLATES: 'PLATES',
+  BOXES: 'BOXES',
+});
+
 // Tailwind classes per donation status (used by StatusBadge).
 // Full class strings so Tailwind can detect them at build time.
 export const DONATION_STATUS_STYLES = Object.freeze({

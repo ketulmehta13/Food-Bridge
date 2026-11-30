@@ -13,20 +13,28 @@ export default function NgoDashboard() {
 
       <VerificationBanner user={user} className="mt-6" />
 
-      <div className="mt-6 rounded-lg border border-gray-200 bg-white p-5">
-        <h2 className="font-semibold text-gray-900">Your organisation profile</h2>
-        <p className="mt-1 text-sm text-gray-600">
-          Keep your contact details, location and service radius up to date so donors can reach you.
-        </p>
-        <Link
-          to="/ngo/profile"
-          className="mt-3 inline-block text-sm font-semibold text-brand-dark hover:underline"
-        >
-          View / edit profile →
-        </Link>
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="rounded-lg border border-gray-200 bg-white p-5">
+          <h2 className="font-semibold text-gray-900">Find food nearby</h2>
+          <p className="mt-1 text-sm text-gray-600">
+            See surplus food available for pickup within your service radius.
+          </p>
+          <Link to="/ngo/donations" className="mt-3 inline-block text-sm font-semibold text-brand-dark hover:underline">
+            Browse donations →
+          </Link>
+        </div>
+        <div className="rounded-lg border border-gray-200 bg-white p-5">
+          <h2 className="font-semibold text-gray-900">Your organisation profile</h2>
+          <p className="mt-1 text-sm text-gray-600">
+            Keep your contact details, location and service radius up to date so donors can reach you.
+          </p>
+          <Link to="/ngo/profile" className="mt-3 inline-block text-sm font-semibold text-brand-dark hover:underline">
+            View / edit profile →
+          </Link>
+        </div>
       </div>
 
-      <p className="mt-8 text-gray-500">Browse donations and your claims will appear here.</p>
+      <p className="mt-8 text-gray-500">Your claims will appear here.</p>
     </main>
   );
 }

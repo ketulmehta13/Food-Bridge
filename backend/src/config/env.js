@@ -28,4 +28,7 @@ export const env = Object.freeze({
   SMTP_USER: process.env.SMTP_USER || '',
   SMTP_PASS: process.env.SMTP_PASS || '',
   SMTP_FROM: process.env.SMTP_FROM || '',
+
+  // Scheduled jobs (expiry, no-shows). Set ENABLE_JOBS=false to turn them all off.
+  ENABLE_JOBS: process.env.ENABLE_JOBS !== 'false',
 });

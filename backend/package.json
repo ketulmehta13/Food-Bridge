@@ -12,7 +12,8 @@
     "dev:users": "node scripts/devUsers.js",
     "dev:claim": "node scripts/devClaim.js",
     "dev:pickup": "node scripts/devPickup.js",
-    "dev:listen": "node scripts/devListen.js"
+    "dev:listen": "node scripts/devListen.js",
+    "dev:expire": "node scripts/devExpire.js"
   },
   "engines": {
     "node": ">=20"
@@ -30,6 +31,7 @@
     "mongoose": "^9.13.1",
     "morgan": "^1.12.1",
     "multer": "^2.5.0",
+    "node-cron": "^4.6.0",
     "nodemailer": "^10.6.1",
     "socket.io": "^4.8.4",
     "zod": "^4.6.7"

@@ -3,6 +3,7 @@ import { ApiResponse } from '../utils/ApiResponse.js';
 import * as donorService from '../services/donor.service.js';
 import * as donorEditService from '../services/donor.edit.service.js';
 import * as donorPhotoService from '../services/donor.photo.service.js';
+import { generatePickupOtp } from '../services/pickupOtp.service.js';
 
 // Thin handlers for /api/donor/*: read validated input, call one service, send the response.
 
@@ -52,4 +53,12 @@ export const removePhoto = asyncHandler(async (req, res) => {
     req.params.photoId
   );
   ApiResponse.send(res, 200, result, 'Photo removed');
+});
+
+export const generateOtp = asyncHandler(async (req, res) => {
+  const result = await generatePickupOtp(req.user.id, req.params.id);
+  // The plain OTP must never be cached by the browser or a proxy.
+  res.set('Cache-Control', 'no-store');
+  res.set('Pragma', 'no-cache');
+  ApiResponse.send(res, 200, result, 'Pickup OTP generated');
 });

@@ -88,6 +88,10 @@ export const uploadDonationPhotos = (id, files) => {
 export const deleteDonationPhoto = (id, photoId) =>
   donorApi.delete(`/donor/donations/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}`);
 
+/** POST /api/donor/donations/:id/otp -> { otp, generatedAt, maxAttempts } (only while CLAIMED). */
+export const generatePickupOtp = (id) =>
+  donorApi.post(`/donor/donations/${encodeURIComponent(id)}/otp`, {});
+
 /** PATCH /api/donor/donations/:id/cancel. body: { reason? } */
 export const cancelDonation = (id, body = {}) =>
   donorApi.patch(`/donor/donations/${encodeURIComponent(id)}/cancel`, body);

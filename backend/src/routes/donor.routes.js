@@ -5,10 +5,11 @@ import { csrfGuard, requireJson, rejectBody } from '../middlewares/csrf.middlewa
 import {
   createDonationLimiter,
   photoUploadLimiter,
+  otpLimiter,
 } from '../middlewares/donorLimits.middleware.js';
 import { donationPhotosUpload } from '../middlewares/upload.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
-import { idParam } from '../validators/common.validators.js';
+import { idParam, emptyBody } from '../validators/common.validators.js';
 import {
   createDonationBody,
   listMyDonationsQuery,
@@ -69,6 +70,16 @@ router.delete(
   rejectBody,
   validate({ params: photoParams }),
   donor.removePhoto
+);
+
+// ---- Pickup OTP ----
+router.post(
+  '/donations/:id/otp',
+  requireVerified,
+  otpLimiter,
+  requireJson,
+  validate({ params: idParam, body: emptyBody }),
+  donor.generateOtp
 );
 
 export default router;

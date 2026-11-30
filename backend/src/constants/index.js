@@ -52,6 +52,18 @@ export const FOOD_CATEGORIES = Object.freeze({
   OTHER: 'OTHER',
 });
 
+// Units for donation items (moved here so donor and NGO code can share them).
+export const FOOD_UNITS = Object.freeze({
+  KG: 'KG',
+  G: 'G',
+  LITRE: 'LITRE',
+  ML: 'ML',
+  PIECES: 'PIECES',
+  PACKETS: 'PACKETS',
+  PLATES: 'PLATES',
+  BOXES: 'BOXES',
+});
+
 // Actions recorded in the claim history of a donation (written by donor and NGO flows).
 export const CLAIM_ACTIONS = Object.freeze({
   CLAIMED: 'CLAIMED',

@@ -5,6 +5,7 @@ import Button from '../../../components/ui/Button.jsx';
 // Navigation for NGO pages. Add a link here when a new NGO page is added.
 const NAV_LINKS = [
   { to: '/ngo', label: 'Dashboard', end: true },
+  { to: '/ngo/donations', label: 'Find food' },
   { to: '/ngo/profile', label: 'Profile' },
 ];
 

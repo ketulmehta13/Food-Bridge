@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import { Donation, toPublicPhoto } from '../models/Donation.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
-import { toPoint, distanceKm } from '../utils/geo.js';
+import { toPoint, distanceKm, approxDistanceKm } from '../utils/geo.js';
 import { DONATION_STATUS } from '../constants/index.js';
 import { getOtpStatus } from './pickupOtp.service.js';
 
@@ -102,8 +102,13 @@ export const listNearbyDonations = async (ngoId, query) => {
 
   const total = result.total[0]?.count ?? 0;
   return {
-    // Photos leave the server as { _id, url } only (never the storage publicId).
-    items: result.items.map((d) => ({ ...d, coverPhoto: d.coverPhoto ? toPublicPhoto(d.coverPhoto) : null })),
+    // Photos leave the server as { _id, url } only (never the storage publicId), and the
+    // distance is approximate (these are all unclaimed); sorting used the exact distance.
+    items: result.items.map((d) => ({
+      ...d,
+      distanceKm: approxDistanceKm(d.distanceKm),
+      coverPhoto: d.coverPhoto ? toPublicPhoto(d.coverPhoto) : null,
+    })),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     search: {
       radiusKm: radius,
@@ -137,7 +142,12 @@ export const getDonationForNgo = async (ngoId, donationId) => {
     throw ApiError.notFound('Donation not found or no longer available');
   }
 
-  // Build the response from a whitelist, never by spreading the document.
+  // Build the response from an allow-list, never by spreading the document.
+  // Before claiming (agreed privacy rule, docs/donor/INTEGRATION-FOR-NGO.md §9) an NGO sees
+  // only the food, timing, city, an approximate distance, allergens and the first photo.
+  // Donor identity, notes, exact address/location/phone and other photos come after claiming.
+  const photos = (donation.photos ?? []).map(toPublicPhoto);
+  const exactKm = distanceKm(ngo.location, donation.location);
   const view = {
     _id: donation._id,
     status: donation.status,
@@ -149,21 +159,19 @@ export const getDonationForNgo = async (ngoId, donationId) => {
     preparedAt: donation.preparedAt,
     bestBefore: donation.bestBefore,
     pickupWindow: donation.pickupWindow,
-    photos: (donation.photos ?? []).map(toPublicPhoto),
+    photos: claimedByMe ? photos : photos.slice(0, 1),
     safetyChecklist: donation.safetyChecklist,
     allergenInfo: donation.allergenInfo ?? null,
-    notes: donation.notes ?? null,
     createdAt: donation.createdAt,
     address: { city: donation.address?.city ?? null, state: donation.address?.state ?? null },
-    distanceKm: distanceKm(ngo.location, donation.location),
-    donor: {
-      name: donation.donor?.donorProfile?.businessName || donation.donor?.name || 'Donor',
-      donorCategory: donation.donor?.donorProfile?.donorCategory ?? null,
-    },
+    distanceKm: claimedByMe ? exactKm : approxDistanceKm(exactKm),
+    donor: { donorCategory: donation.donor?.donorProfile?.donorCategory ?? null },
     claimedByMe,
   };
 
   if (claimedByMe) {
+    view.donor.name = donation.donor?.donorProfile?.businessName || donation.donor?.name || 'Donor';
+    view.notes = donation.notes ?? null;
     view.address = donation.address;
     view.location = {
       lat: donation.location.coordinates[1],

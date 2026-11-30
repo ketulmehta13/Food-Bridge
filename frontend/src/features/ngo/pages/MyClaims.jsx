@@ -68,6 +68,8 @@ export default function MyClaims() {
 
   // A donor cancelled one of our claims: refresh the list and the tab counts.
   useSocketEvent(SOCKET_EVENTS.DONATION_CANCELLED, () => reload());
+  // Any new notification (e.g. a claim released as a no-show): refresh too.
+  useSocketEvent(SOCKET_EVENTS.NOTIFICATION_NEW, () => reload());
 
   const counts = data?.counts ?? {};
   const total = Object.values(counts).reduce((a, b) => a + b, 0);

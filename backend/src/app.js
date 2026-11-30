@@ -18,8 +18,8 @@ if (env.IS_PROD) app.set('trust proxy', env.TRUST_PROXY);
 // Security + parsing
 app.use(helmet());
 app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
-app.use(express.json({ limit: '1mb' }));
-app.use(express.urlencoded({ extended: true }));
+// The API only accepts JSON (files go through multipart upload routes), so no urlencoded parser.
+app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 
 // Request logging in development

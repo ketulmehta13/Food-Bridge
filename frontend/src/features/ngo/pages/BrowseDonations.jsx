@@ -207,7 +207,7 @@ export default function BrowseDonations() {
                 <DonationCard
                   key={d._id}
                   donation={d}
-                  aside={<span className="text-sm font-semibold text-brand-dark">{formatKm(d.distanceKm)}</span>}
+                  aside={<span className="text-sm font-semibold text-brand-dark" title="Approximate distance">~{formatKm(d.distanceKm)}</span>}
                 />
               ))}
             </div>

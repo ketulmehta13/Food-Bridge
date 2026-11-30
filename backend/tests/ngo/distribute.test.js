@@ -138,6 +138,14 @@ describe('POST /api/ngo/donations/:id/distribution-photo', () => {
     assert.match(storage.uploads[0].folder, /donations\/.+\/distribution$/);
   });
 
+  it('the donor sees the distribution photo as { url } only (no publicId)', async () => {
+    await pickUp(ngo, donor, donation);
+    await uploadPhoto(ngo, donation.id, PNG);
+    const res = await request(app).get(`/api/donor/donations/${donation.id}`).set(authHeaders(donor));
+    assert.equal(res.status, 200);
+    assert.deepEqual(Object.keys(res.body.data.donation.distributionPhoto), ['url']);
+  });
+
   it('replacing the photo deletes the old file', async () => {
     await pickUp(ngo, donor, donation);
     await uploadPhoto(ngo, donation.id, PNG);
@@ -202,3 +210,28 @@ describe('Photos never expose the storage publicId to NGOs', () => {
   });
 });
 
+
+describe('Impact is counted once when distributing', () => {
+  before(startDb);
+  after(stopDb);
+  beforeEach(clearDb);
+
+  it('NGO and donor impact go up by exactly one donation (transaction + safety net)', async () => {
+    const ngo = await createUser(USER_TYPES.NGO);
+    const donor = await createUser(USER_TYPES.DONOR);
+    const donation = await createDonation(donor); // factory: 25 servings, 5 kg
+    await pickUp(ngo, donor, donation);
+    assert.equal((await distribute(ngo, donation.id, { beneficiariesCount: 20 })).status, 200);
+
+    const saved = await Donation.findById(donation._id).lean();
+    assert.ok(saved.impactRecordedAt, 'impact marked inside the distribute transaction');
+
+    for (const user of [ngo, donor]) {
+      const res = await request(app).get('/api/impact/me').set(authHeaders(user));
+      assert.equal(res.status, 200);
+      assert.equal(res.body.data.allTime.donationsCount, 1, `counted once for ${user.userType}`);
+      assert.equal(res.body.data.allTime.mealsSaved, 25);
+      assert.equal(res.body.data.allTime.kgSaved, 5);
+    }
+  });
+});

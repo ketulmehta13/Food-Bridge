@@ -87,11 +87,14 @@ describe('jobs/scheduler', () => {
 });
 
 describe('jobs/index', () => {
-  it('registers expireDonations every 5 minutes', async () => {
+  it('registers expireDonations and detectNoShows (NGO) every 5 minutes', async () => {
     resetJobsForTests();
     // Re-import with a cache-busting query so registration runs on a clean registry.
     await import(`../../src/jobs/index.js?fresh=${Date.now()}`);
-    assert.deepEqual(listJobs(), [{ name: 'expireDonations', schedule: '*/5 * * * *' }]);
+    assert.deepEqual(listJobs(), [
+      { name: 'expireDonations', schedule: '*/5 * * * *' },
+      { name: 'detectNoShows', schedule: '*/5 * * * *' },
+    ]);
     resetJobsForTests();
   });
 });

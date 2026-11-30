@@ -157,6 +157,53 @@ export const claimed = safely('claimed', async (donation) => {
   }
 });
 
+/**
+ * A claim ended without pickup (call after the release commits). Added by Ketul for
+ * the NGO unclaim flow and the no-show job.
+ * - Tells the donor (in-app, live).
+ * - No-show: also tells the NGO that its claim was released.
+ * - If the food can still be collected, re-announces it live (donation:new) to nearby NGOs.
+ *   No new in-app notifications for them, so a released claim doesn't spam everyone again.
+ *
+ * @param {object} donation the donation AFTER the release (status AVAILABLE)
+ * @param {{ ngoId: string, reason?: string, noShow?: boolean }} opts
+ */
+export const released = safely('released', async (donation, { ngoId, reason, noShow = false } = {}) => {
+  const what = summary(donation);
+  await notify(donation.donor, {
+    type: T.DONATION_RELEASED,
+    title: noShow ? 'The NGO did not pick up your donation' : 'An NGO released your donation',
+    message: noShow
+      ? `The NGO did not collect "${what}" before the pickup window ended, so the claim was released.`
+      : `The NGO can no longer collect "${what}". Reason: ${reason ?? 'not given'}. It is available to other NGOs again.`,
+    data: { donationId: donation._id },
+  });
+  emitToUser(donation.donor, E.DONATION_RELEASED, { id: String(donation._id), noShow });
+
+  if (noShow && ngoId) {
+    await notify(ngoId, {
+      type: T.DONATION_RELEASED,
+      title: 'Your claim was released',
+      message: `You did not confirm the pickup of "${what}" before the pickup window ended, so it was released.`,
+      data: { donationId: donation._id },
+    });
+  }
+
+  const now = new Date();
+  const stillCollectable =
+    donation.status === DONATION_STATUS.AVAILABLE &&
+    donation.bestBefore > now &&
+    donation.pickupWindow?.end > now;
+  if (!stillCollectable) return;
+
+  const ngos = await findNearbyNgoIds(donation);
+  for (const ngo of ngos) {
+    if (ngo.id !== String(ngoId)) {
+      emitToUser(ngo.id, E.DONATION_NEW, toPublicDonationPayload(donation, ngo.distanceKm));
+    }
+  }
+});
+
 /** The NGO entered the right OTP. Tell the donor. */
 export const pickedUp = safely('pickedUp', async (donation) => {
   await notify(donation.donor, {

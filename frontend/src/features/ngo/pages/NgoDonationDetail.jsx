@@ -148,13 +148,20 @@ export default function NgoDonationDetail() {
             {donation.totalServings} servings · {donation.estimatedWeightKg} kg
           </h1>
           <p className="mt-1 text-gray-600">
-            From <span className="font-medium text-gray-900">{donation.donor.name}</span>
-            {donation.donor.donorCategory && ` (${label(donation.donor.donorCategory)})`}
+            {/* The donor's name is shared only after claiming (privacy rule). */}
+            {donation.donor.name ? (
+              <>
+                From <span className="font-medium text-gray-900">{donation.donor.name}</span>
+                {donation.donor.donorCategory && ` (${label(donation.donor.donorCategory)})`}
+              </>
+            ) : (
+              `From a ${donation.donor.donorCategory ? label(donation.donor.donorCategory).toLowerCase() : 'local donor'}`
+            )}
           </p>
         </div>
         <div className="sm:text-right">
           {donation.distanceKm != null && (
-            <p className="text-lg font-semibold text-brand-dark">{formatKm(donation.distanceKm)} away</p>
+            <p className="text-lg font-semibold text-brand-dark">{donation.claimedByMe ? '' : '~'}{formatKm(donation.distanceKm)} away</p>
           )}
           <p className="text-sm text-gray-600">
             {[donation.address?.city, donation.address?.state].filter(Boolean).join(', ')}
@@ -287,7 +294,9 @@ export default function NgoDonationDetail() {
         </Card>
 
         <Card title="Notes from the donor">
-          <p className="break-words text-sm text-gray-700">{donation.notes || 'No notes.'}</p>
+          <p className="break-words text-sm text-gray-700">
+            {donation.claimedByMe ? donation.notes || 'No notes.' : 'Shown after you claim this donation.'}
+          </p>
         </Card>
       </div>
     </Shell>
@@ -317,7 +326,7 @@ function ClaimPanel({
     return (
       <Card className="mt-4">
         <p className="text-sm text-gray-700">
-          The exact pickup address and the donor&apos;s phone number are shared after you claim this donation.
+          The donor&apos;s name, notes, exact pickup address and phone number are shared after you claim this donation.
         </p>
         {isVerified ? (
           <Button onClick={onClaim} loading={busy} className="mt-3 w-full sm:w-auto">

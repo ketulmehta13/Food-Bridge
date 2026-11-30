@@ -16,7 +16,7 @@ const phone = z
   .trim()
   .regex(/^\+?[0-9]{10,15}$/, 'Invalid phone number');
 
-const address = z.object({
+const address = z.strictObject({
   line1: z.string().trim().max(200).optional(),
   city: z.string().trim().max(100).optional(),
   state: z.string().trim().max(100).optional(),
@@ -24,12 +24,13 @@ const address = z.object({
 });
 
 // The client sends { lat, lng }; the service converts it to a GeoJSON Point.
-const latLng = z.object({
+const latLng = z.strictObject({
   lat: z.coerce.number().min(-90).max(90),
   lng: z.coerce.number().min(-180).max(180),
 });
 
-// Fields every new account has. Note: "role" is NOT accepted, so nobody can sign up as ADMIN.
+// Fields every new account has. Schemas are strict: unknown keys such as "role" -> 400,
+// so nobody can sign up as ADMIN or set other server-owned fields.
 const baseRegister = {
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
   email,
@@ -40,22 +41,22 @@ const baseRegister = {
 
 // ---- Register: different required fields for donors and NGOs ----
 
-const donorRegister = z.object({
+const donorRegister = z.strictObject({
   ...baseRegister,
   userType: z.literal(USER_TYPES.DONOR),
   location: latLng.optional(),
-  donorProfile: z.object({
+  donorProfile: z.strictObject({
     businessName: z.string().trim().max(150).optional(),
     donorCategory: z.enum(Object.values(DONOR_CATEGORIES)),
   }),
 });
 
-const ngoRegister = z.object({
+const ngoRegister = z.strictObject({
   ...baseRegister,
   userType: z.literal(USER_TYPES.NGO),
   phone, // required for NGOs so donors can reach them
   location: latLng,
-  ngoProfile: z.object({
+  ngoProfile: z.strictObject({
     orgName: z.string().trim().min(2).max(150),
     registrationNumber: z.string().trim().min(2).max(50),
     contactPerson: z.string().trim().max(100).optional(),
@@ -69,7 +70,7 @@ export const registerSchema = z.discriminatedUnion('userType', [donorRegister, n
 
 // ---- Login ----
 
-export const loginSchema = z.object({
+export const loginSchema = z.strictObject({
   email,
   password: z.string().min(1, 'Password is required'),
 });

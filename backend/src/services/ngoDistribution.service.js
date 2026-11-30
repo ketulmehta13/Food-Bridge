@@ -6,6 +6,7 @@ import { transitionDonation, logClaimAction } from './donationStatus.service.js'
 import { uploadImage, deleteFile } from './storage.service.js';
 import { getDonationForNgo } from './ngoDonations.service.js';
 import * as donationEvents from './donationEvents.service.js';
+import { recordImpact } from './impact.service.js';
 import { DONATION_STATUS, CLAIM_ACTIONS } from '../constants/index.js';
 
 // NGO: record that picked-up food was served, with an optional photo. Owner: Ketul.
@@ -59,6 +60,8 @@ export const markDistributed = async (ngoId, donationId, { beneficiariesCount, n
         action: CLAIM_ACTIONS.DISTRIBUTED,
         session,
       });
+      // Count meals / kg / CO2 saved exactly once, committed together with the status change.
+      await recordImpact(distributed, { session });
     });
   } catch (err) {
     if (err instanceof ApiError && err.statusCode === 409) {

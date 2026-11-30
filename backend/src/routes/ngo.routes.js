@@ -19,6 +19,7 @@ import {
   verificationDocumentUpload,
   ngoUploadLimiter,
 } from '../middlewares/ngoUploads.middleware.js';
+import { pickupOtpLimiter } from '../middlewares/ngoLimits.middleware.js';
 import * as ngo from '../controllers/ngo.controller.js';
 import { USER_TYPES } from '../constants/index.js';
 
@@ -67,6 +68,7 @@ router.post(
 // Pickup: the claiming NGO enters the donor's 6-digit code at handover.
 router.post(
   '/donations/:id/pickup',
+  pickupOtpLimiter,
   requireJson,
   validate({ params: idParam, body: confirmPickupBody }),
   ngo.confirmPickup

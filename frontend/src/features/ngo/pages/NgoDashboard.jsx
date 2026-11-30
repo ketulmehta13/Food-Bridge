@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/features/auth/AuthContext.jsx';
 import { getMyClaims } from '@/features/ngo/api/ngo.api.js';
+import { getMyImpact } from '@/api/impact.api.js';
 import VerificationBanner from '@/features/ngo/components/VerificationBanner.jsx';
 import Card from '@/components/ui/Card.jsx';
 import useAsync from '@/hooks/useAsync.js';
@@ -13,6 +14,7 @@ export default function NgoDashboard() {
   const { user } = useAuth();
   // limit=1: we only need the per-status counts here.
   const { data } = useAsync(() => getMyClaims({ limit: 1 }), []);
+  const { data: impact } = useAsync(() => getMyImpact(), []);
   const counts = data?.counts ?? {};
 
   const stats = [
@@ -41,6 +43,24 @@ export default function NgoDashboard() {
           </Link>
         ))}
       </div>
+
+      {/* Impact (counted when a donation is marked distributed). Hidden until there is some. */}
+      {impact?.allTime?.donationsCount > 0 && (
+        <Card title="Your impact" subtitle="All time, from food your NGO distributed" className="mt-6">
+          <dl className="grid grid-cols-3 gap-3 text-center">
+            {[
+              ['Meals saved', impact.allTime.mealsSaved.toLocaleString()],
+              ['Food saved', `${impact.allTime.kgSaved.toLocaleString()} kg`],
+              ['CO₂ avoided', `${impact.allTime.co2AvoidedKg.toLocaleString()} kg`],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-md bg-green-50 p-3">
+                <dd className="text-lg font-bold text-green-800 sm:text-2xl">{value}</dd>
+                <dt className="mt-0.5 text-xs text-gray-600 sm:text-sm">{label}</dt>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      )}
 
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Card title="Find food nearby">

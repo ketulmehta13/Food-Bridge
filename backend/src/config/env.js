@@ -32,3 +32,27 @@ export const env = Object.freeze({
   // Scheduled jobs (expiry, no-shows). Set ENABLE_JOBS=false to turn them all off.
   ENABLE_JOBS: process.env.ENABLE_JOBS !== 'false',
 });
+
+const MIN_SECRET_LENGTH = 32;
+
+/**
+ * Problems that must stop the server from starting (checked by server.js, not on import,
+ * so tests and scripts are unaffected). Returns { errors, warnings }.
+ */
+export const checkRuntimeConfig = (source = process.env) => {
+  const errors = [];
+  const warnings = [];
+  for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET']) {
+    if ((source[key] ?? '').length < MIN_SECRET_LENGTH) {
+      errors.push(`${key} must be set and at least ${MIN_SECRET_LENGTH} characters long`);
+    }
+  }
+  if (source.JWT_ACCESS_SECRET && source.JWT_ACCESS_SECRET === source.JWT_REFRESH_SECRET) {
+    errors.push('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be different');
+  }
+  if (!source.MONGO_URI) errors.push('MONGO_URI must be set');
+  if (!source.NODE_ENV) {
+    warnings.push('NODE_ENV is not set: running as "development". Set NODE_ENV=production when deployed.');
+  }
+  return { errors, warnings };
+};

@@ -7,7 +7,7 @@ import { startDb, clearDb, stopDb } from '../helpers/db.js';
 import { createUser, createDonation } from '../helpers/factories.js';
 import { authHeaders } from '../helpers/auth.js';
 import app from '../../src/app.js';
-import { toPoint, distanceKm } from '../../src/utils/geo.js';
+import { toPoint, distanceKm, approxDistanceKm } from '../../src/utils/geo.js';
 import {
   USER_TYPES,
   VERIFICATION_STATUS,
@@ -183,17 +183,22 @@ describe('GET /api/ngo/donations/:id', () => {
     });
   });
 
-  it('available donation: details + donor name + distance, but no exact address/phone', async () => {
-    const d = await createDonation(donor, { location: NEAR_1KM, contactPhone: '9876543210' });
+  it('available donation: food details + approx distance only (no donor name, notes, address, phone)', async () => {
+    const photos = [1, 2].map((n) => ({ url: `https://img.test/${n}.jpg`, publicId: `p/${n}` }));
+    const d = await createDonation(donor, { location: NEAR_1KM, contactPhone: '9876543210', notes: 'Ask for Ravi at the back door', photos });
     const res = await get(ngo, `/api/ngo/donations/${d.id}`);
 
     assert.equal(res.status, 200);
     const { donation } = res.body.data;
-    assert.equal(donation.donor.name, 'Ravi Cafe');
+    assert.ok(!('name' in donation.donor), 'donor name must stay hidden before claiming');
+    assert.ok(!('notes' in donation), 'notes must stay hidden before claiming');
+    assert.equal(donation.photos.length, 1, 'only the first photo before claiming');
     assert.equal(donation.donor.donorCategory, 'RESTAURANT');
     assert.equal(donation.address.city, 'Ahmedabad');
     assert.equal(donation.claimedByMe, false);
-    assert.equal(donation.distanceKm, distanceKm(ngo.location, NEAR_1KM));
+    // Approximate (0.5 km steps) so several searches can't pinpoint the donor.
+    assert.equal(donation.distanceKm, approxDistanceKm(distanceKm(ngo.location, NEAR_1KM)));
+    assert.equal(donation.distanceKm % 0.5, 0);
     for (const secret of ['contactPhone', 'location', 'pickupOtpHash', 'otpAttempts']) {
       assert.ok(!(secret in donation), `must not contain ${secret}`);
     }
@@ -225,6 +230,7 @@ describe('GET /api/ngo/donations/:id', () => {
     assert.equal(donation.contactPhone, '9876543210');
     assert.equal(donation.address.line1, '12 Test Road');
     assert.deepEqual(donation.location, { lat: 23.03, lng: 72.58 });
+    assert.equal(donation.donor.name, 'Ravi Cafe'); // revealed after claiming
   });
 
   it('expired or cancelled -> 404', async () => {

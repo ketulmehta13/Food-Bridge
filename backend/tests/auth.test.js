@@ -19,7 +19,12 @@ const createClient = () => {
     const cookie = [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
     const res = await fetch(baseUrl + path, {
       method,
-      headers: { 'content-type': 'application/json', ...(cookie && { cookie }) },
+      // Like the real frontend: JSON + the CSRF header the API requires on writes.
+      headers: {
+        'content-type': 'application/json',
+        'x-requested-with': 'XMLHttpRequest',
+        ...(cookie && { cookie }),
+      },
       body: body ? JSON.stringify(body) : undefined,
     });
     for (const c of res.headers.getSetCookie()) {
@@ -110,11 +115,11 @@ describe('POST /auth/register', () => {
     assert.equal(res.status, 400);
   });
 
-  it('ignores role=ADMIN in the body (cannot self-register as admin)', async () => {
+  it('rejects role=ADMIN (or any unknown field) with 400 and creates nothing', async () => {
     const { request } = createClient();
     const res = await request('POST', '/auth/register', donorBody({ email: 'sneaky@x.com', role: 'ADMIN' }));
-    assert.equal(res.status, 201);
-    assert.equal(res.body.data.user.role, 'USER');
+    assert.equal(res.status, 400);
+    assert.equal(await User.countDocuments({ email: 'sneaky@x.com' }), 0);
   });
 });
 
@@ -164,6 +169,8 @@ describe('POST /auth/login + GET /users/me', () => {
   });
 
   it('a deactivated user cannot log in', async () => {
+    const { request: signup } = createClient();
+    await signup('POST', '/auth/register', donorBody({ email: 'sneaky@x.com' }));
     await User.updateOne({ email: 'sneaky@x.com' }, { isActive: false });
     const { request } = createClient();
     const res = await request('POST', '/auth/login', { email: 'sneaky@x.com', password: 'secret123' });
@@ -219,5 +226,20 @@ describe('POST /auth/refresh + /auth/logout', () => {
     const replay = createClient();
     replay.jar.set('refreshToken', refreshToken);
     assert.equal((await replay.request('POST', '/auth/refresh')).status, 401);
+  });
+});
+
+describe('Auth security (CSRF + strict bodies)', () => {
+  it('refresh and logout without the CSRF header -> 403', async () => {
+    for (const path of ['/auth/refresh', '/auth/logout', '/auth/login']) {
+      const res = await fetch(baseUrl + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+      assert.equal(res.status, 403, path);
+    }
+  });
+
+  it('refresh with a body -> 400; login with an extra field -> 400', async () => {
+    const { request } = createClient();
+    assert.equal((await request('POST', '/auth/refresh', { foo: 1 })).status, 400);
+    assert.equal((await request('POST', '/auth/login', { email: 'asha@ngo.org', password: 'x', admin: true })).status, 400);
   });
 });

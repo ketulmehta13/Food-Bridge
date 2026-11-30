@@ -181,6 +181,8 @@ donationSchema.set('toJSON', {
     delete ret.otpAttempts;
     delete ret.__v;
     if (Array.isArray(ret.photos)) ret.photos = ret.photos.map(toPublicPhoto);
+    // The NGO's distribution photo: clients get the url only, never the storage publicId.
+    if (ret.distributionPhoto) ret.distributionPhoto = { url: ret.distributionPhoto.url };
     return ret;
   },
 });

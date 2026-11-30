@@ -96,6 +96,7 @@ export const NOTIFICATION_TYPES = Object.freeze({
   DONATION_PICKED_UP: 'DONATION_PICKED_UP',
   DONATION_EXPIRED: 'DONATION_EXPIRED',
   DONATION_DISTRIBUTED: 'DONATION_DISTRIBUTED',
+  DONATION_RELEASED: 'DONATION_RELEASED', // claim given back by the NGO or ended by a no-show
   VERIFICATION_UPDATED: 'VERIFICATION_UPDATED',
   GENERAL: 'GENERAL',
 });
@@ -109,6 +110,7 @@ export const SOCKET_EVENTS = Object.freeze({
   DONATION_PICKED_UP: 'donation:pickedUp',
   DONATION_EXPIRED: 'donation:expired',
   DONATION_DISTRIBUTED: 'donation:distributed',
+  DONATION_RELEASED: 'donation:released',
   NOTIFICATION_NEW: 'notification:new',
 });
 

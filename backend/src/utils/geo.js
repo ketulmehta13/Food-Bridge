@@ -25,6 +25,14 @@ export const distanceKm = (a, b) => {
   return Math.round(km * 10) / 10;
 };
 
+/**
+ * Distance shown to an NGO BEFORE it has claimed a donation: rounded to 0.5 km (min 0.5),
+ * so exact distances from several search points can't pinpoint the donor's address.
+ * Same rule as the live "donation:new" payload. Returns null for a missing distance.
+ */
+export const approxDistanceKm = (km) =>
+  km == null || Number.isNaN(Number(km)) ? null : Math.max(0.5, Math.round(Number(km) * 2) / 2);
+
 // Build a $near filter (the field needs a 2dsphere index). Results are sorted by distance.
 export const nearQuery = (lat, lng, maxDistanceKm = 10, field = 'location') => ({
   [field]: {

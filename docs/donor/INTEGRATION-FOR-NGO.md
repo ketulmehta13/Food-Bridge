@@ -210,3 +210,26 @@ the only fix is a major version change — decide together.
 - [ ] Jay: `donationEvents.released()` for unclaim / no-show (your TODO).
 - [ ] Apply K1–K5 before the first production deploy.
 - [ ] Later (agreed): send the pickup OTP to the **donor** by WhatsApp / email / SMS as a backup — never to the NGO.
+
+---
+
+## 12. Status update from Ketul (2026-11-30)
+
+Done on the NGO side (all covered by tests in `backend/tests/ngo/`):
+
+| Item | Where |
+|---|---|
+| ✅ `recordImpact(distributed, { session })` inside the distribute transaction (K6) | `ngoDistribution.service.js` |
+| ✅ No-show job `detectNoShows` (every 5 min, `NGO_LIMITS.NO_SHOW_GRACE_MINUTES` = 30 after the pickup window) — releases the claim, clears the OTP, logs `NO_SHOW` without an actor | `services/ngoNoShow.service.js`, `jobs/detectNoShows.job.js` |
+| ✅ `donationEvents.released(donation, { ngoId, reason, noShow })` — added to your file in your style: tells the donor (+ the NGO on a no-show) and re-announces `donation:new` to nearby NGOs if still collectable. New `NOTIFICATION_TYPES.DONATION_RELEASED` and `SOCKET_EVENTS.DONATION_RELEASED` (`donation:released`, sent to the donor) | `donationEvents.service.js`, constants |
+| ✅ Certificate upload (§7): `POST /api/ngo/documents?type=…` (field `document`, pdf/jpeg/png, 10 MB), private Cloudinary (`authenticated` + signed URL) via new `uploadPrivateDocument` / `deletePrivateDocument` in `storage.service.js` | `ngoDocuments.service.js` |
+| ✅ Privacy §9: before claim the NGO view has no donor name, no notes, only the first photo and an approximate distance (`approxDistanceKm` in `utils/geo.js`, same 0.5 km rule as your payload) | `ngoDonations.service.js` |
+| ✅ `distributionPhoto` → `{ url }` only, in `Donation` `toJSON` (so your donor view is covered too) | `models/Donation.js` |
+| ✅ Pickup code rate limit (30 / 15 min per NGO) | `middlewares/ngoLimits.middleware.js` |
+| ✅ K1 stack traces / 500 messages only in `development` · K2 server refuses to start with missing/short (< 32) secrets or no `MONGO_URI` · K3 `csrfGuard` on all `/api/auth` + limits on refresh/logout · K7 JSON-only, 100 kb · K8 strict auth schemas | auth/app/env files |
+
+Still open:
+- K4 (duplicate-email message on register) and the donor **email verification** (§11): need a decision — email OTP needs SMTP configured; until then new donors stay PENDING. Admin verification is the other option (admin panel not built yet).
+- K5: confirm `TRUST_PROXY=2` is set on Render.
+- K9: `csrfGuard` is on every router but not mounted globally (mounting it before `protect` would change 401s to 403s in existing tests); can do together.
+- Shared frontend helpers you can switch to: `components/shared/SocketProvider.jsx` (reconnects after token refresh), `NotificationBell.jsx`, `api/notifications.api.js`, `api/impact.api.js`.

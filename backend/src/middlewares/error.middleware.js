@@ -49,8 +49,10 @@ export const errorHandler = (err, req, res, next) => {
     success: false,
     statusCode,
     // Hide internal details of unexpected errors in production.
-    message: statusCode >= 500 && env.IS_PROD ? 'Internal server error' : error.message,
+    // Internal details (500 messages, stack traces) only in development, so a deploy that
+    // forgets NODE_ENV=production still hides them.
+    message: statusCode >= 500 && env.NODE_ENV !== 'development' ? 'Internal server error' : error.message,
     errors: error.errors || [],
-    ...(env.IS_PROD ? {} : { stack: err.stack }),
+    ...(env.NODE_ENV === 'development' ? { stack: err.stack } : {}),
   });
 };

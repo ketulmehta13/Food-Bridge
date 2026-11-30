@@ -93,6 +93,7 @@ export const NOTIFICATION_TYPES = Object.freeze({
   DONATION_PICKED_UP: 'DONATION_PICKED_UP',
   DONATION_EXPIRED: 'DONATION_EXPIRED',
   DONATION_DISTRIBUTED: 'DONATION_DISTRIBUTED',
+  DONATION_RELEASED: 'DONATION_RELEASED', // claim given back by the NGO or ended by a no-show
   VERIFICATION_UPDATED: 'VERIFICATION_UPDATED',
   GENERAL: 'GENERAL',
 });
@@ -106,6 +107,7 @@ export const SOCKET_EVENTS = Object.freeze({
   DONATION_PICKED_UP: 'donation:pickedUp',
   DONATION_EXPIRED: 'donation:expired',
   DONATION_DISTRIBUTED: 'donation:distributed',
+  DONATION_RELEASED: 'donation:released',
   NOTIFICATION_NEW: 'notification:new',
 });
 
@@ -114,6 +116,7 @@ export const NGO_LIMITS = Object.freeze({
   MAX_ACTIVE_CLAIMS: 5, // CLAIMED (not yet picked up) donations one NGO may hold at a time
   MAX_DOCUMENTS: 5, // verification documents per NGO
   MAX_DOCUMENT_MB: 10,
+  NO_SHOW_GRACE_MINUTES: 30, // after the pickup window ends, wait this long before releasing a claim
 });
 
 // Verification documents an NGO can upload (key -> label shown to people).

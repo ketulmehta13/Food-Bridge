@@ -121,8 +121,9 @@ const explainClaimFailure = async (ngoId, donationId, err) => {
  * @throws {ApiError} 404 missing or not claimed by this NGO; 409 already picked up etc.
  */
 export const releaseClaim = async (ngoId, donationId, reason) => {
+  let released;
   await mongoose.connection.transaction(async (session) => {
-    await transitionDonation({
+    released = await transitionDonation({
       donationId,
       from: [S.CLAIMED],
       to: S.AVAILABLE,
@@ -141,8 +142,8 @@ export const releaseClaim = async (ngoId, donationId, reason) => {
     });
   });
 
-  // TODO(Jay): add donationEvents.released() (tell the donor, re-announce to nearby NGOs)
-  // and call it here.
+  // After the commit: tell the donor, re-announce the food to nearby NGOs. Never throws.
+  await donationEvents.released(released, { ngoId, reason });
 
   return { released: true };
 };

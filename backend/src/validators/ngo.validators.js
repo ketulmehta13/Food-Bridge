@@ -110,3 +110,20 @@ export const myClaimsQuery = paginationQuery.extend({
 
 /** Body of POST /api/ngo/donations/:id/pickup: the 6-digit code from the donor. */
 export const confirmPickupBody = z.strictObject({ otp: pickupOtpSchema });
+
+// ---------------------------------------------------------------------------
+// Distribution
+// ---------------------------------------------------------------------------
+
+/** Body of POST /api/ngo/donations/:id/distribute. */
+export const distributeBody = z.strictObject({
+  beneficiariesCount: z
+    .number('Enter how many people were fed')
+    .int('Must be a whole number')
+    .min(1, 'At least 1 person')
+    .max(100000),
+  // Optional; an empty string counts as "not given".
+  note: trimmedString(500, { min: 0 })
+    .optional()
+    .transform((value) => value || undefined),
+});

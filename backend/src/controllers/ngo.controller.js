@@ -3,6 +3,7 @@ import { ApiResponse } from '../utils/ApiResponse.js';
 import * as ngoService from '../services/ngo.service.js';
 import * as ngoDonations from '../services/ngoDonations.service.js';
 import * as ngoClaims from '../services/ngoClaims.service.js';
+import * as ngoDistribution from '../services/ngoDistribution.service.js';
 
 // Thin handlers for /api/ngo/*: read validated input, call one service, send the response.
 
@@ -57,4 +58,22 @@ export const listMyClaims = asyncHandler(async (req, res) => {
 export const confirmPickup = asyncHandler(async (req, res) => {
   const result = await ngoClaims.confirmPickup(req.user.id, req.params.id, req.body.otp);
   ApiResponse.send(res, 200, result, 'Pickup confirmed. Thank you for collecting the food!');
+});
+
+// ---- Distribution ----
+
+export const markDistributed = asyncHandler(async (req, res) => {
+  const result = await ngoDistribution.markDistributed(req.user.id, req.params.id, req.body);
+  ApiResponse.send(res, 200, result, 'Distribution recorded. Thank you for feeding people in need!');
+});
+
+/** Runs before the upload is parsed, so no file bytes are read for a request that will fail. */
+export const checkDistributionPhotoAllowed = asyncHandler(async (req, res, next) => {
+  await ngoDistribution.assertCanSetDistributionPhoto(req.user.id, req.params.id);
+  next();
+});
+
+export const setDistributionPhoto = asyncHandler(async (req, res) => {
+  const result = await ngoDistribution.setDistributionPhoto(req.user.id, req.params.id, req.files[0]);
+  ApiResponse.send(res, 200, result, 'Photo saved');
 });

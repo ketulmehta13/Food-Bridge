@@ -123,6 +123,14 @@ const donationSchema = new mongoose.Schema(
     pickedUpAt: Date,
     distributedAt: Date,
     distributionPhoto: { type: imageSchema, default: undefined },
+    // Recorded by the NGO when marking the donation DISTRIBUTED (ngoDistribution.service.js).
+    beneficiariesCount: {
+      type: Number,
+      min: 1,
+      max: 100000,
+      validate: { validator: Number.isInteger, message: 'beneficiariesCount must be a whole number' },
+    },
+    distributionNote: { type: String, trim: true, maxlength: 500 },
 
     cancelReason: { type: String, trim: true, maxlength: 500 },
     cancelledAt: Date,

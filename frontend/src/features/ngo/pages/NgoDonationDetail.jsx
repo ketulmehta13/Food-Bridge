@@ -9,6 +9,7 @@ import Card from '@/components/ui/Card.jsx';
 import Alert from '@/components/ui/Alert.jsx';
 import EmptyState from '@/components/ui/EmptyState.jsx';
 import PickupOtpForm from '@/features/ngo/components/PickupOtpForm.jsx';
+import DistributionPanel from '@/features/ngo/components/DistributionPanel.jsx';
 import useAsync from '@/hooks/useAsync.js';
 import { DONATION_STATUS, VERIFICATION_STATUS } from '@/constants/index.js';
 import { getErrorMessage } from '@/utils/apiError.js';
@@ -36,6 +37,12 @@ export default function NgoDonationDetail() {
   const donation = data?.donation;
   const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/ngo/donations'));
   const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const onDistributionUpdated = ({ donation: updated, message, tone }) => {
+    setData({ donation: updated });
+    setNotice({ tone, text: message });
+    scrollTop();
+  };
 
   const onPickupConfirmed = ({ donation: pickedUp, message }) => {
     setData({ donation: pickedUp });
@@ -157,6 +164,7 @@ export default function NgoDonationDetail() {
         onRelease={onRelease}
         onPickupConfirmed={onPickupConfirmed}
         onRefresh={reload}
+        onDistributionUpdated={onDistributionUpdated}
       />
 
       {/* Pickup details: only for the NGO that claimed it */}
@@ -288,6 +296,7 @@ function ClaimPanel({
   onRelease,
   onPickupConfirmed,
   onRefresh,
+  onDistributionUpdated,
 }) {
   const S = DONATION_STATUS;
 
@@ -356,6 +365,11 @@ function ClaimPanel({
         )}
       </section>
     );
+  }
+
+  // Picked up / distributed by this NGO: record the distribution or show it.
+  if (donation.claimedByMe && [S.PICKED_UP, S.DISTRIBUTED].includes(donation.status)) {
+    return <DistributionPanel donation={donation} onUpdated={onDistributionUpdated} />;
   }
 
   const messages = {

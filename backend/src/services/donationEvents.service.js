@@ -170,6 +170,26 @@ export const pickedUp = safely('pickedUp', async (donation) => {
   });
 });
 
+/** The NGO recorded that the food was served (called by the NGO distribute flow). Thank the donor. */
+export const distributed = safely('distributed', async (donation) => {
+  const people = donation.beneficiariesCount;
+  await notify(
+    donation.donor,
+    {
+      type: T.DONATION_DISTRIBUTED,
+      title: 'Your food reached people in need',
+      message: `"${summary(donation)}" was distributed${people ? ` to ${people} ${people === 1 ? 'person' : 'people'}` : ''}. Thank you!`,
+      data: { donationId: donation._id },
+    },
+    { email: true }
+  );
+  emitToUser(donation.donor, E.DONATION_DISTRIBUTED, {
+    id: String(donation._id),
+    distributedAt: donation.distributedAt,
+    beneficiariesCount: people ?? null,
+  });
+});
+
 /**
  * Best-before passed while AVAILABLE (called by the expiry job after the donation is EXPIRED).
  * Tells the donor (in-app, live, email) and removes the food from nearby NGOs' feeds.

@@ -51,3 +51,19 @@ export const confirmPickup = async (id, otp) => {
   const res = await api.post(`/ngo/donations/${id}/pickup`, { otp });
   return { ...res.data.data, message: res.data.message };
 };
+
+// ---- Distribution ----
+
+/** POST /api/ngo/donations/:id/distribute { beneficiariesCount, note? } -> { donation } + message */
+export const markDistributed = async (id, body) => {
+  const res = await api.post(`/ngo/donations/${id}/distribute`, body);
+  return { ...res.data.data, message: res.data.message };
+};
+
+/** POST /api/ngo/donations/:id/distribution-photo (multipart field "photo") -> { donation } */
+export const uploadDistributionPhoto = async (id, file) => {
+  const form = new FormData();
+  form.append('photo', file);
+  const res = await api.post(`/ngo/donations/${id}/distribution-photo`, form);
+  return { ...res.data.data, message: res.data.message };
+};

@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { Donation } from '../models/Donation.js';
+import { Donation, toPublicPhoto } from '../models/Donation.js';
 import { ApiError } from '../utils/ApiError.js';
 import { paginate } from '../utils/queryBuilder.js';
 import { transitionDonation, logClaimAction } from './donationStatus.service.js';
@@ -33,6 +33,7 @@ const CLAIM_LIST_FIELDS = {
   cancelledAt: 1,
   cancelReason: 1,
   otpGeneratedAt: 1,
+  beneficiariesCount: 1,
   photos: { $slice: 1 },
   donor: 1,
 };
@@ -151,7 +152,7 @@ export const releaseClaim = async (ngoId, donationId, reason) => {
  *
  * @param {string} ngoId
  * @param {{ page: number, limit: number, status?: string }} query validated query
- * @returns {Promise<{ items: object[], pagination: object, counts: Record<string, number> }>}
+ * @returns {Promise<{ items: object[], pagination: object, counts: Record<string, number>, totals: { peopleFed: number } }>}
  */
 export const listMyClaims = async (ngoId, { page, limit, status }) => {
   const filter = { claimedBy: ngoId };
@@ -168,19 +169,26 @@ export const listMyClaims = async (ngoId, { page, limit, status }) => {
     }),
     Donation.aggregate([
       { $match: { claimedBy: new mongoose.Types.ObjectId(String(ngoId)) } },
-      { $group: { _id: '$status', count: { $sum: 1 } } },
+      {
+        $group: {
+          _id: '$status',
+          count: { $sum: 1 },
+          peopleFed: { $sum: { $ifNull: ['$beneficiariesCount', 0] } },
+        },
+      },
     ]),
   ]);
 
   const items = result.items.map(({ photos, donor, otpGeneratedAt, ...rest }) => ({
     ...rest,
-    coverPhoto: photos?.[0] ?? null,
+    coverPhoto: photos?.[0] ? toPublicPhoto(photos[0]) : null,
     donorName: donor?.donorProfile?.businessName || donor?.name || 'Donor',
     pickupOtpReady: rest.status === S.CLAIMED && Boolean(otpGeneratedAt),
   }));
   const counts = Object.fromEntries(countRows.map((row) => [row._id, row.count]));
+  const totals = { peopleFed: countRows.reduce((sum, row) => sum + row.peopleFed, 0) };
 
-  return { items, pagination: result.pagination, counts };
+  return { items, pagination: result.pagination, counts, totals };
 };
 
 /**

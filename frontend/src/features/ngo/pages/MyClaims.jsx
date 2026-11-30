@@ -32,10 +32,15 @@ const claimFooter = (d) => {
           {d.pickupOtpReady && <span className="text-green-700">Pickup code ready – ask the donor</span>}
         </>
       );
-    case S.PICKED_UP:
-      return <span className="text-gray-600">Picked up {formatDateTime(d.pickedUpAt)}</span>;
     case S.DISTRIBUTED:
-      return <span className="text-gray-600">Distributed {formatDateTime(d.distributedAt)}</span>;
+      return (
+        <span className="text-purple-800">
+          Fed {d.beneficiariesCount ?? '—'} {d.beneficiariesCount === 1 ? 'person' : 'people'} ·{' '}
+          {formatDateTime(d.distributedAt)}
+        </span>
+      );
+    case S.PICKED_UP:
+      return <span className="font-medium text-green-800">Picked up – record the distribution</span>;
     case S.CANCELLED:
       return (
         <span className="text-red-700">

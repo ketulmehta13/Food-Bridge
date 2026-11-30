@@ -92,6 +92,25 @@ export const deleteDonationPhoto = (id, photoId) =>
 export const generatePickupOtp = (id) =>
   donorApi.post(`/donor/donations/${encodeURIComponent(id)}/otp`, {});
 
+// ---- Notifications (shared endpoint for any logged-in user) ----
+
+/** GET /api/notifications. params: { page, limit, unreadOnly } (empty values dropped). */
+export const listNotifications = (params = {}) =>
+  donorApi.get(
+    '/notifications',
+    Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null && v !== false))
+  );
+
+/** GET /api/notifications/unread-count -> { count } */
+export const getUnreadCount = () => donorApi.get('/notifications/unread-count');
+
+/** PATCH /api/notifications/:id/read */
+export const markNotificationRead = (id) =>
+  donorApi.patch(`/notifications/${encodeURIComponent(id)}/read`, {});
+
+/** PATCH /api/notifications/read-all */
+export const markAllNotificationsRead = () => donorApi.patch('/notifications/read-all', {});
+
 /** PATCH /api/donor/donations/:id/cancel. body: { reason? } */
 export const cancelDonation = (id, body = {}) =>
   donorApi.patch(`/donor/donations/${encodeURIComponent(id)}/cancel`, body);

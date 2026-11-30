@@ -7,6 +7,7 @@ import { startDb, stopDb } from '../helpers/db.js';
 import { createUser, createDonation } from '../helpers/factories.js';
 import { Donation } from '../../src/models/Donation.js';
 import { ClaimHistory } from '../../src/models/ClaimHistory.js';
+import { Notification } from '../../src/models/Notification.js';
 import { ApiError } from '../../src/utils/ApiError.js';
 import { hashOtp } from '../../src/utils/otp.js';
 import {
@@ -64,6 +65,16 @@ describe('pickupOtp.service', () => {
     assert.equal(entry.action, CLAIM_ACTIONS.PICKED_UP);
     assert.equal(String(entry.ngo), String(ngo._id));
     assert.equal(String(entry.actor), String(ngo._id));
+  });
+
+  it('a confirmed pickup notifies the donor; a wrong OTP does not', async () => {
+    await Notification.deleteMany({});
+    const { otp } = await generatePickupOtp(donor._id, donation._id);
+    await assert.rejects(verify(wrongOf(otp)));
+    assert.equal(await Notification.countDocuments(), 0);
+    await verify(otp);
+    const n = await Notification.findOne({ type: 'DONATION_PICKED_UP' }).lean();
+    assert.equal(String(n.user), String(donor._id));
   });
 
   // ---- wrong OTP / lock ----

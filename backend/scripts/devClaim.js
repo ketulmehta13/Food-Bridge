@@ -6,6 +6,7 @@ import { env } from '../src/config/env.js';
 import { User } from '../src/models/User.js';
 import { transitionDonation, logClaimAction } from '../src/services/donationStatus.service.js';
 import { ApiError } from '../src/utils/ApiError.js';
+import * as donationEvents from '../src/services/donationEvents.service.js';
 import { DONATION_STATUS, CLAIM_ACTIONS, USER_TYPES } from '../src/constants/index.js';
 
 const NGO_EMAIL = 'ngoa@foodbridge.dev';
@@ -35,6 +36,10 @@ const main = async () => {
     actor: ngo._id,
     action: CLAIM_ACTIONS.CLAIMED,
   });
+
+  // Same as the real claim flow: tell the donor (saved notification; live push only
+  // reaches browsers when this runs inside the API server, not from a script).
+  await donationEvents.claimed(donation);
 
   console.log(`Donation ${donation._id} is now ${donation.status}, claimed by ngoA.`);
 };

@@ -4,6 +4,7 @@ import CreateDonationPage from './pages/CreateDonationPage.jsx';
 import MyDonationsPage from './pages/MyDonationsPage.jsx';
 import DonationDetailPage from './pages/DonationDetailPage.jsx';
 import EditDonationPage from './pages/EditDonationPage.jsx';
+import NotificationsPage from './pages/NotificationsPage.jsx';
 // import ProtectedRoute from '../../components/shared/ProtectedRoute.jsx';
 // import { USER_TYPES } from '../../constants/index.js';
 
@@ -17,6 +18,7 @@ export default function DonorRoutes() {
       <Route path="donations/new" element={<CreateDonationPage />} />
       <Route path="donations/:id" element={<DonationDetailPage />} />
       <Route path="donations/:id/edit" element={<EditDonationPage />} />
+      <Route path="notifications" element={<NotificationsPage />} />
     </Routes>
   );
 

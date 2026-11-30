@@ -6,9 +6,10 @@ import DevTokenNotice from '../components/DevTokenNotice.jsx';
 import CancelDonationBox from '../components/CancelDonationBox.jsx';
 import PhotoManager from '../components/PhotoManager.jsx';
 import PickupOtpPanel from '../components/PickupOtpPanel.jsx';
+import useDonorSocket from '../hooks/useDonorSocket.js';
 import RawRequestPanel from '../components/RawRequestPanel.jsx';
 import StatusBadge from '../../../components/shared/StatusBadge.jsx';
-import { DONATION_STATUS } from '../../../constants/index.js';
+import { DONATION_STATUS, SOCKET_EVENTS } from '../../../constants/index.js';
 import { SAFETY_CHECKS } from '../donor.constants.js';
 import { formatDateTime } from '../utils/datetime.js';
 
@@ -27,6 +28,14 @@ export default function DonationDetailPage() {
   const [data, setData] = useState(undefined);
   const [error, setError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
+
+  // Refresh this page when the NGO claims or picks up THIS donation.
+  useDonorSocket({
+    onEvent: (event, payload) => {
+      const relevant = [SOCKET_EVENTS.DONATION_CLAIMED, SOCKET_EVENTS.DONATION_PICKED_UP];
+      if (relevant.includes(event) && payload?.id === id) setReloadKey((k) => k + 1);
+    },
+  });
 
   useEffect(() => {
     let active = true;

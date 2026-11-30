@@ -11,6 +11,7 @@ import {
   toPickupWindow,
   toAddress,
 } from './donor.service.js';
+import * as donationEvents from './donationEvents.service.js';
 
 // Donor edit + cancel logic. Owner: Jay. Split from donor.service.js (file size).
 
@@ -125,6 +126,7 @@ export const cancelMyDonation = async (donorId, donationId, reason) => {
     ? [DONATION_STATUS.AVAILABLE, DONATION_STATUS.CLAIMED]
     : [DONATION_STATUS.AVAILABLE];
 
+  let previous; // the donation as it was before the cancel (for the alert after commit)
   await mongoose.connection.transaction(async (session) => {
     let before;
     try {
@@ -152,6 +154,7 @@ export const cancelMyDonation = async (donorId, donationId, reason) => {
       throw err;
     }
 
+    previous = before;
     if (before.status === DONATION_STATUS.CLAIMED) {
       await logClaimAction({
         donation: before._id,
@@ -164,7 +167,12 @@ export const cancelMyDonation = async (donorId, donationId, reason) => {
     }
   });
 
-  // FEATURE 6 HOOK: notify the claiming NGO (if any) that the donor cancelled (not built yet).
+  // After commit: tell the claiming NGO (if any) and remove it from nearby feeds. Never throws.
+  await donationEvents.cancelled(previous, {
+    previousStatus: previous.status,
+    claimedBy: previous.claimedBy,
+    reason,
+  });
 
   return getMyDonation(donorId, donationId);
 };

@@ -72,3 +72,26 @@ export const DONATION_LIMITS = Object.freeze({
   PAGE_SIZE_DEFAULT: 10,
   PAGE_SIZE_MAX: 50,
 });
+
+// Types of in-app notifications.
+export const NOTIFICATION_TYPES = Object.freeze({
+  DONATION_NEW: 'DONATION_NEW',
+  DONATION_CLAIMED: 'DONATION_CLAIMED',
+  DONATION_CANCELLED: 'DONATION_CANCELLED',
+  DONATION_PICKED_UP: 'DONATION_PICKED_UP',
+  DONATION_EXPIRED: 'DONATION_EXPIRED',
+  DONATION_DISTRIBUTED: 'DONATION_DISTRIBUTED',
+  VERIFICATION_UPDATED: 'VERIFICATION_UPDATED',
+  GENERAL: 'GENERAL',
+});
+
+// Socket.io event names (server -> client only).
+export const SOCKET_EVENTS = Object.freeze({
+  DONATION_NEW: 'donation:new',
+  DONATION_REMOVED: 'donation:removed',
+  DONATION_CLAIMED: 'donation:claimed',
+  DONATION_CANCELLED: 'donation:cancelled',
+  DONATION_PICKED_UP: 'donation:pickedUp',
+  DONATION_EXPIRED: 'donation:expired',
+  NOTIFICATION_NEW: 'notification:new',
+});

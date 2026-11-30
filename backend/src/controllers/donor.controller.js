@@ -4,6 +4,7 @@ import * as donorService from '../services/donor.service.js';
 import * as donorEditService from '../services/donor.edit.service.js';
 import * as donorPhotoService from '../services/donor.photo.service.js';
 import { generatePickupOtp } from '../services/pickupOtp.service.js';
+import { getDonorSummary } from '../services/donor.summary.service.js';
 
 // Thin handlers for /api/donor/*: read validated input, call one service, send the response.
 
@@ -61,4 +62,9 @@ export const generateOtp = asyncHandler(async (req, res) => {
   res.set('Cache-Control', 'no-store');
   res.set('Pragma', 'no-cache');
   ApiResponse.send(res, 200, result, 'Pickup OTP generated');
+});
+
+export const getSummary = asyncHandler(async (req, res) => {
+  const result = await getDonorSummary(req.user.id);
+  ApiResponse.send(res, 200, result, 'Donor summary');
 });

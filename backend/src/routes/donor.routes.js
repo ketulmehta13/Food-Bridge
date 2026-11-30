@@ -6,10 +6,11 @@ import {
   createDonationLimiter,
   photoUploadLimiter,
   otpLimiter,
+  writeLimiter,
 } from '../middlewares/donorLimits.middleware.js';
 import { donationPhotosUpload } from '../middlewares/upload.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
-import { idParam, emptyBody } from '../validators/common.validators.js';
+import { idParam, emptyBody, emptyQuery } from '../validators/common.validators.js';
 import {
   createDonationBody,
   listMyDonationsQuery,
@@ -27,29 +28,34 @@ const router = Router();
 // and state-changing requests must carry the CSRF header.
 router.use(protect, requireUserType(USER_TYPES.DONOR), loadCurrentUser, csrfGuard);
 
+// ---- Dashboard ----
+router.get('/summary', validate({ query: emptyQuery }), donor.getSummary);
+
 // ---- Donations ----
 router.post(
   '/donations',
   requireVerified,
   createDonationLimiter,
   requireJson,
-  validate({ body: createDonationBody }),
+  validate({ query: emptyQuery, body: createDonationBody }),
   donor.createDonation
 );
 router.get('/donations', validate({ query: listMyDonationsQuery }), donor.listMyDonations);
-router.get('/donations/:id', validate({ params: idParam }), donor.getMyDonation);
+router.get('/donations/:id', validate({ params: idParam, query: emptyQuery }), donor.getMyDonation);
 router.patch(
   '/donations/:id',
   requireVerified,
+  writeLimiter,
   requireJson,
-  validate({ params: idParam, body: updateDonationBody }),
+  validate({ params: idParam, query: emptyQuery, body: updateDonationBody }),
   donor.updateDonation
 );
 router.patch(
   '/donations/:id/cancel',
   requireVerified,
+  writeLimiter,
   requireJson,
-  validate({ params: idParam, body: cancelDonationBody }),
+  validate({ params: idParam, query: emptyQuery, body: cancelDonationBody }),
   donor.cancelDonation
 );
 
@@ -59,7 +65,7 @@ router.post(
   '/donations/:id/photos',
   requireVerified,
   photoUploadLimiter,
-  validate({ params: idParam }),
+  validate({ params: idParam, query: emptyQuery }),
   donor.loadMyEditableDonation,
   donationPhotosUpload,
   donor.addPhotos
@@ -67,8 +73,9 @@ router.post(
 router.delete(
   '/donations/:id/photos/:photoId',
   requireVerified,
+  writeLimiter,
   rejectBody,
-  validate({ params: photoParams }),
+  validate({ params: photoParams, query: emptyQuery }),
   donor.removePhoto
 );
 
@@ -78,7 +85,7 @@ router.post(
   requireVerified,
   otpLimiter,
   requireJson,
-  validate({ params: idParam, body: emptyBody }),
+  validate({ params: idParam, query: emptyQuery, body: emptyBody }),
   donor.generateOtp
 );
 

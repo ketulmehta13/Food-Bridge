@@ -30,9 +30,10 @@ export const setDevToken = (token) => {
 
 const request = (config) => {
   const headers = { 'X-Requested-With': 'XMLHttpRequest', ...config.headers };
-  const token = getDevToken();
   const extra = {};
-  if (token) {
+  // import.meta.env.DEV is a build-time constant: production builds drop this whole branch.
+  const token = import.meta.env.DEV ? getDevToken() : null;
+  if (import.meta.env.DEV && token) {
     headers.Authorization = `Bearer ${token}`;
     // A dev token cannot be refreshed: skip the shared /auth/refresh retry so the real
     // 401 message is shown instead of the refresh error.
@@ -110,6 +111,24 @@ export const markNotificationRead = (id) =>
 
 /** PATCH /api/notifications/read-all */
 export const markAllNotificationsRead = () => donorApi.patch('/notifications/read-all', {});
+
+// ---- Dashboard + impact ----
+
+/** GET /api/donor/summary -> { countsByStatus, activeDonations } */
+export const getDonorSummary = () => donorApi.get('/donor/summary');
+
+/** GET /api/impact/me -> { allTime, thisMonth, last6Months } */
+export const getMyImpact = () => donorApi.get('/impact/me');
+
+/** GET /api/impact/global (public) */
+export const getGlobalImpact = () => donorApi.get('/impact/global');
+
+/** GET /api/impact/leaderboard (public). params: { type, month?, limit? } */
+export const getLeaderboard = (params) =>
+  donorApi.get(
+    '/impact/leaderboard',
+    Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null))
+  );
 
 /** PATCH /api/donor/donations/:id/cancel. body: { reason? } */
 export const cancelDonation = (id, body = {}) =>

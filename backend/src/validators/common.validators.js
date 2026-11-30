@@ -41,3 +41,6 @@ export const pickupOtpSchema = z.string().regex(/^\d{6}$/, 'OTP must be exactly 
 
 /** For routes that take no body: any field -> 400. */
 export const emptyBody = z.strictObject({});
+
+/** For GET routes that take no query parameters: any key -> 400. */
+export const emptyQuery = z.strictObject({});

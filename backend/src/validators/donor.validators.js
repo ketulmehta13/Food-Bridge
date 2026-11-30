@@ -4,6 +4,7 @@ import {
   DONATION_LIMITS,
   FOOD_TYPES,
   FOOD_CATEGORIES,
+  FOOD_UNITS,
 } from '../constants/index.js';
 import {
   latitude,
@@ -15,17 +16,8 @@ import {
 
 // Request schemas for /api/donor/*. Owner: Jay.
 
-// TODO(Ketul): move to constants/index.js once agreed, so the NGO side can reuse it.
-export const FOOD_UNITS = Object.freeze({
-  KG: 'KG',
-  G: 'G',
-  LITRE: 'LITRE',
-  ML: 'ML',
-  PIECES: 'PIECES',
-  PACKETS: 'PACKETS',
-  PLATES: 'PLATES',
-  BOXES: 'BOXES',
-});
+/** Re-exported for existing imports; defined in constants/index.js (shared). */
+export { FOOD_UNITS };
 
 const SAFETY_MESSAGE = 'All safety checks must be confirmed';
 const mustBeTrue = z.literal(true, { error: SAFETY_MESSAGE });

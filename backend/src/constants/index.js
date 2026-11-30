@@ -113,3 +113,18 @@ export const SOCKET_EVENTS = Object.freeze({
 export const NGO_LIMITS = Object.freeze({
   MAX_ACTIVE_CLAIMS: 5, // CLAIMED (not yet picked up) donations one NGO may hold at a time
 });
+
+// Levels at which impact is counted.
+export const IMPACT_SCOPES = Object.freeze({
+  GLOBAL: 'GLOBAL',
+  USER: 'USER',
+  CITY: 'CITY',
+});
+
+// Configurable ESTIMATES used to turn saved food into impact numbers. Not exact science:
+// CO2_KG_PER_KG_FOOD = kg of CO2-equivalent avoided per kg of food not wasted (typical
+// published food-waste estimates are ~2-3.5). Change here; run `npm run dev:rebuild-impact`
+// to recompute stored totals with a new value.
+export const IMPACT_FACTORS = Object.freeze({
+  CO2_KG_PER_KG_FOOD: 2.5,
+});

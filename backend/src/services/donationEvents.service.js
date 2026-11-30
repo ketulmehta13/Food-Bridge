@@ -1,6 +1,7 @@
 import { User } from '../models/User.js';
 import { emitToUser } from '../sockets/emitter.js';
 import { notify, notifyMany } from './notification.service.js';
+import { recordImpact } from './impact.service.js';
 import {
   ROLES,
   USER_TYPES,
@@ -170,15 +171,24 @@ export const pickedUp = safely('pickedUp', async (donation) => {
   });
 });
 
-/** The NGO recorded that the food was served (called by the NGO distribute flow). Thank the donor. */
+/**
+ * The NGO recorded that the food was served (call after the distribute transaction commits).
+ * 1) Counts the impact: recordImpact() is idempotent, so this is a no-op when the distribute
+ *    transaction already recorded it, and a safety net when it did not.
+ * 2) Thanks the donor (in-app, live, email) with people served and meals saved.
+ * Resolves false if the donor's notification could not be saved. Never throws.
+ */
 export const distributed = safely('distributed', async (donation) => {
+  await recordImpact(donation);
   const people = donation.beneficiariesCount;
-  await notify(
+  const meals = donation.totalServings ?? 0;
+  const served = people ? ` to ${people} ${people === 1 ? 'person' : 'people'}` : '';
+  const saved = await notify(
     donation.donor,
     {
       type: T.DONATION_DISTRIBUTED,
       title: 'Your food reached people in need',
-      message: `"${summary(donation)}" was distributed${people ? ` to ${people} ${people === 1 ? 'person' : 'people'}` : ''}. Thank you!`,
+      message: `"${summary(donation)}" was distributed${served} — ${meals} meals saved. Thank you!`,
       data: { donationId: donation._id },
     },
     { email: true }
@@ -188,6 +198,7 @@ export const distributed = safely('distributed', async (donation) => {
     distributedAt: donation.distributedAt,
     beneficiariesCount: people ?? null,
   });
+  if (saved === 0) throw new Error('donor notification was not saved');
 });
 
 /**
@@ -211,3 +222,4 @@ export const expired = safely('expired', async (donation) => {
   for (const ngo of ngos) emitToUser(ngo.id, E.DONATION_REMOVED, { id: String(donation._id) });
   if (saved === 0) throw new Error('donor notification was not saved');
 });
+

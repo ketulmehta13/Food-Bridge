@@ -13,8 +13,12 @@ const NGO_EMAIL = 'ngoa@foodbridge.dev';
 const main = async () => {
   if (env.IS_PROD) throw new Error('Refusing to run dev:pickup with NODE_ENV=production');
   const [donationId, otp] = process.argv.slice(2);
-  if (!donationId || !mongoose.isValidObjectId(donationId) || !pickupOtpSchema.safeParse(otp).success) {
-    throw new Error('Usage: npm run dev:pickup -- <donationId> <6-digit otp>');
+  const usage = 'Usage: npm run dev:pickup -- <donationId> <6-digit otp>';
+  if (!donationId || !mongoose.isValidObjectId(donationId)) {
+    throw new Error(`"${donationId ?? ''}" is not a valid donation id (24 characters). ${usage}`);
+  }
+  if (!pickupOtpSchema.safeParse(otp).success) {
+    throw new Error(`"${otp ?? ''}" is not a valid OTP: it must be exactly 6 digits. ${usage}`);
   }
   if (!env.MONGO_URI) throw new Error('MONGO_URI is not set in backend/.env');
 

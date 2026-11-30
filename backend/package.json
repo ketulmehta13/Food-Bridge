@@ -15,7 +15,8 @@
     "dev:listen": "node scripts/devListen.js",
     "dev:expire": "node scripts/devExpire.js",
     "dev:distribute": "node scripts/devDistribute.js",
-    "dev:rebuild-impact": "node scripts/devRebuildImpact.js"
+    "dev:rebuild-impact": "node scripts/devRebuildImpact.js",
+    "dev:seed-demo": "node scripts/devSeedDemo.js"
   },
   "engines": {
     "node": ">=20"

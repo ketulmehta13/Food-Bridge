@@ -6,6 +6,7 @@ import userRoutes from './user.routes.js';
 import ngoRoutes from './ngo.routes.js';
 import donorRoutes from './donor.routes.js';
 import notificationRoutes from './notification.routes.js';
+import impactRoutes from './impact.routes.js';
 
 const router = Router();
 
@@ -32,6 +33,7 @@ router.use('/users', userRoutes); // -> /api/users/*  (Ketul)
 router.use('/ngo', ngoRoutes); //     -> /api/ngo/*    (Ketul)
 router.use('/donor', donorRoutes); // -> /api/donor/*  (Jay)
 router.use('/notifications', notificationRoutes); // -> /api/notifications/* (shared)
+router.use('/impact', impactRoutes); // -> /api/impact/* (public + /me)
 
 // Still to be mounted when built:
 // router.use('/admin', adminRoutes); // -> /api/admin/*

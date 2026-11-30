@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { paginationQuery } from './common.validators.js';
+import { paginationQuery, emptyQuery } from './common.validators.js';
 
 // Request schemas for /api/notifications (any logged-in user).
 
@@ -11,5 +11,5 @@ export const listNotificationsQuery = paginationQuery.extend({
     .transform((value) => value === 'true'),
 });
 
-/** For GET routes that take no query parameters. */
-export const emptyQuery = z.strictObject({});
+/** Re-exported for existing imports; defined in common.validators.js. */
+export { emptyQuery };

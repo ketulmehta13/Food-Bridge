@@ -49,6 +49,32 @@ const DEV_USERS = [
     address: { city: 'Ahmedabad', state: 'Gujarat' },
     ngoProfile: { orgName: 'NGO A Foundation', registrationNumber: 'DEV-NGO-0001' },
   },
+  {
+    // Verified but ~440 km away: must NOT get Ahmedabad alerts (outside its 10 km radius).
+    key: 'ngoFar',
+    name: 'NGO Far',
+    email: 'ngoFar@foodbridge.dev',
+    userType: USER_TYPES.NGO,
+    verificationStatus: VERIFICATION_STATUS.VERIFIED,
+    location: toPoint(19.076, 72.8777), // Mumbai
+    address: { city: 'Mumbai', state: 'Maharashtra' },
+    ngoProfile: {
+      orgName: 'NGO Far Trust',
+      registrationNumber: 'DEV-NGO-0002',
+      serviceRadiusKm: 10,
+    },
+  },
+  {
+    // Near Ahmedabad but not verified: must NOT get alerts.
+    key: 'ngoPending',
+    name: 'NGO Pending',
+    email: 'ngoPending@foodbridge.dev',
+    userType: USER_TYPES.NGO,
+    verificationStatus: VERIFICATION_STATUS.PENDING,
+    location: toPoint(23.03, 72.58), // Ahmedabad
+    address: { city: 'Ahmedabad', state: 'Gujarat' },
+    ngoProfile: { orgName: 'NGO Pending Seva', registrationNumber: 'DEV-NGO-0003' },
+  },
 ];
 
 const main = async () => {

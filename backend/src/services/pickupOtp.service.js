@@ -5,6 +5,7 @@ import { generateOtp, hashOtp, verifyOtp } from '../utils/otp.js';
 import { DONATION_STATUS, DONATION_LIMITS, CLAIM_ACTIONS } from '../constants/index.js';
 import { transitionDonation, logClaimAction } from './donationStatus.service.js';
 import { pickupOtpSchema } from '../validators/common.validators.js';
+import * as donationEvents from './donationEvents.service.js';
 
 // Pickup OTP rules, shared by the donor side (generate) and the NGO side (verify).
 // The plain OTP is returned once to the donor and never stored or logged; the DB keeps
@@ -164,7 +165,8 @@ export const verifyPickupOtp = async ({ donationId, ngoId, otp }) => {
     throw err;
   }
 
-  // FEATURE 6 HOOK: notify the donor that the food was picked up (donation:pickedUp) (not built yet).
+  // After commit: tell the donor (donation:pickedUp). Never throws.
+  await donationEvents.pickedUp(pickedUp);
 
   return pickedUp.toJSON();
 };

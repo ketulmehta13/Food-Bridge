@@ -6,6 +6,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { toPoint } from '../utils/geo.js';
 import { paginate } from '../utils/queryBuilder.js';
 import { getOtpStatus } from './pickupOtp.service.js';
+import * as donationEvents from './donationEvents.service.js';
 import { DONATION_STATUS, DONATION_LIMITS } from '../constants/index.js';
 
 // Donor business logic. Owner: Jay. Functions take plain arguments (never req/res),
@@ -133,7 +134,8 @@ export const createDonation = async (donorId, input) => {
     status: DONATION_STATUS.AVAILABLE,
   });
 
-  // FEATURE 6 HOOK: notify nearby NGOs about this new donation (not built yet).
+  // Alert nearby NGOs (never throws; a failed alert does not fail the post).
+  await donationEvents.created(donation);
 
   return donation.toJSON();
 };

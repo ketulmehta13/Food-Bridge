@@ -10,6 +10,7 @@ import { authHeaders } from '../helpers/auth.js';
 import app from '../../src/app.js';
 import { Donation } from '../../src/models/Donation.js';
 import { ClaimHistory } from '../../src/models/ClaimHistory.js';
+import { Notification } from '../../src/models/Notification.js';
 import { transitionDonation, logClaimAction } from '../../src/services/donationStatus.service.js';
 import {
   ROLES,
@@ -125,6 +126,22 @@ describe('PATCH /api/donor/donations/:id/cancel', () => {
     assert.equal(res.body.data.donation.claimedBy, null);
     assert.deepEqual(res.body.data.history.map((h) => h.action), [CLAIM_ACTIONS.CLAIMED, CLAIM_ACTIONS.CANCELLED_BY_DONOR]);
     assert.ok(!res.text.includes(String(ngo._id)));
+  });
+
+  it('cancelling a CLAIMED donation notifies that NGO (after commit) with the reason', async () => {
+    await claim();
+    await Notification.deleteMany({});
+    assert.equal((await cancel(donorA, { reason: REASON })).status, 200);
+    const n = await Notification.findOne({ type: 'DONATION_CANCELLED' }).lean();
+    assert.equal(String(n.user), String(ngo._id));
+    assert.ok(n.message.includes(REASON));
+  });
+
+  it('a rejected cancel (CLAIMED without reason) notifies nobody', async () => {
+    await claim();
+    await Notification.deleteMany({});
+    assert.equal((await cancel(donorA)).status, 400);
+    assert.equal(await Notification.countDocuments({ type: 'DONATION_CANCELLED' }), 0);
   });
 
   // ---- other states ----

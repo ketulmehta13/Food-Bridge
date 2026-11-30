@@ -4,6 +4,7 @@ import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { toPoint, distanceKm } from '../utils/geo.js';
 import { DONATION_STATUS } from '../constants/index.js';
+import { getOtpStatus } from './pickupOtp.service.js';
 
 // NGO side of donations: browse nearby food and view one donation. Owner: Ketul.
 // Functions take plain arguments (never req/res), like the donor services.
@@ -175,6 +176,8 @@ export const getDonationForNgo = async (ngoId, donationId) => {
     view.cancelReason = donation.cancelReason ?? null;
     // True once the donor has generated the pickup OTP (never the OTP itself).
     view.pickupOtpReady = donation.status === DONATION_STATUS.CLAIMED && Boolean(donation.otpGeneratedAt);
+    // { generated, attemptsLeft, locked, ... } for the "enter pickup code" form.
+    if (donation.status === DONATION_STATUS.CLAIMED) view.pickupOtp = getOtpStatus(donation);
   }
 
   return { donation: view };

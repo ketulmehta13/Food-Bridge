@@ -53,3 +53,8 @@ export const listMyClaims = asyncHandler(async (req, res) => {
   const result = await ngoClaims.listMyClaims(req.user.id, req.query);
   ApiResponse.send(res, 200, result, 'Claims fetched');
 });
+
+export const confirmPickup = asyncHandler(async (req, res) => {
+  const result = await ngoClaims.confirmPickup(req.user.id, req.params.id, req.body.otp);
+  ApiResponse.send(res, 200, result, 'Pickup confirmed. Thank you for collecting the food!');
+});

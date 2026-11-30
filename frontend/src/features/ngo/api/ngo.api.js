@@ -45,3 +45,9 @@ export const releaseClaim = async (id, reason) => {
 
 /** GET /api/ngo/claims -> { items, pagination, counts }. params: { page, limit, status } */
 export const getMyClaims = async (params) => (await api.get('/ngo/claims', { params })).data.data;
+
+/** POST /api/ngo/donations/:id/pickup with { otp } -> { donation } (now PICKED_UP) + message */
+export const confirmPickup = async (id, otp) => {
+  const res = await api.post(`/ngo/donations/${id}/pickup`, { otp });
+  return { ...res.data.data, message: res.data.message };
+};

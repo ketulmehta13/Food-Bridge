@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { paginationFields, paginationQuery, trimmedString } from './common.validators.js';
+import { paginationFields, paginationQuery, trimmedString, pickupOtpSchema } from './common.validators.js';
 import { FOOD_TYPES, FOOD_CATEGORIES, DONATION_STATUS } from '../constants/index.js';
 
 // Zod schemas for /api/ngo/*. Owner: Ketul.
@@ -107,3 +107,6 @@ export const MY_CLAIM_STATUSES = Object.freeze([
 export const myClaimsQuery = paginationQuery.extend({
   status: z.enum(MY_CLAIM_STATUSES).optional(),
 });
+
+/** Body of POST /api/ngo/donations/:id/pickup: the 6-digit code from the donor. */
+export const confirmPickupBody = z.strictObject({ otp: pickupOtpSchema });

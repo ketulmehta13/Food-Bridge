@@ -8,6 +8,7 @@ import Button from '@/components/ui/Button.jsx';
 import Card from '@/components/ui/Card.jsx';
 import Alert from '@/components/ui/Alert.jsx';
 import EmptyState from '@/components/ui/EmptyState.jsx';
+import PickupOtpForm from '@/features/ngo/components/PickupOtpForm.jsx';
 import useAsync from '@/hooks/useAsync.js';
 import { DONATION_STATUS, VERIFICATION_STATUS } from '@/constants/index.js';
 import { getErrorMessage } from '@/utils/apiError.js';
@@ -25,7 +26,7 @@ export default function NgoDonationDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { data, error, setData } = useAsync(() => getNgoDonation(id), [id]);
+  const { data, error, setData, reload } = useAsync(() => getNgoDonation(id), [id]);
 
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState({ tone: '', text: '' });
@@ -35,6 +36,12 @@ export default function NgoDonationDetail() {
   const donation = data?.donation;
   const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/ngo/donations'));
   const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const onPickupConfirmed = ({ donation: pickedUp, message }) => {
+    setData({ donation: pickedUp });
+    setNotice({ tone: 'success', text: message });
+    scrollTop();
+  };
 
   const onClaim = async () => {
     if (!window.confirm('Claim this donation? You are committing to pick it up within the pickup window.')) return;
@@ -148,6 +155,8 @@ export default function NgoDonationDetail() {
         reason={reason}
         setReason={setReason}
         onRelease={onRelease}
+        onPickupConfirmed={onPickupConfirmed}
+        onRefresh={reload}
       />
 
       {/* Pickup details: only for the NGO that claimed it */}
@@ -277,6 +286,8 @@ function ClaimPanel({
   reason,
   setReason,
   onRelease,
+  onPickupConfirmed,
+  onRefresh,
 }) {
   const S = DONATION_STATUS;
 
@@ -301,14 +312,20 @@ function ClaimPanel({
 
   if (canRelease) {
     return (
-      <Card className="mt-4 border-blue-200 bg-blue-50">
+      <section className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4 shadow-sm sm:p-5">
         <p className="font-medium text-blue-900">You claimed this donation.</p>
         <p className="mt-1 text-sm text-blue-900">
-          Go to the address below within the pickup window.{' '}
-          {donation.pickupOtpReady
-            ? 'The donor has generated a pickup code (OTP). Ask them for it when you collect the food.'
-            : 'At pickup, the donor will give you a 6-digit pickup code (OTP).'}
+          Go to the address below within the pickup window. At handover, enter the donor&apos;s 6-digit
+          pickup code to confirm you collected the food.
         </p>
+        <PickupOtpForm
+          // A new code from the donor (after Refresh) resets the form.
+          key={donation.pickupOtp?.generatedAt ?? 'none'}
+          donationId={donation._id}
+          otpStatus={donation.pickupOtp}
+          onConfirmed={onPickupConfirmed}
+          onRefresh={onRefresh}
+        />
         {!releasing ? (
           <Button variant="secondary" onClick={() => setReleasing(true)} className="mt-3 w-full sm:w-auto">
             Can&apos;t make it? Release this claim
@@ -337,12 +354,15 @@ function ClaimPanel({
             </div>
           </form>
         )}
-      </Card>
+      </section>
     );
   }
 
   const messages = {
-    [S.PICKED_UP]: { tone: 'success', text: `You picked this up on ${formatDateTime(donation.pickedUpAt)}.` },
+    [S.PICKED_UP]: {
+      tone: 'success',
+      text: `You picked this up on ${formatDateTime(donation.pickedUpAt)}. Once the food is served, you'll record the distribution here (coming next).`,
+    },
     [S.DISTRIBUTED]: { tone: 'success', text: `Distributed on ${formatDateTime(donation.distributedAt)}. Thank you!` },
     [S.CANCELLED]: {
       tone: 'error',

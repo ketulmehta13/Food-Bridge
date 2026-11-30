@@ -9,6 +9,7 @@ import {
   nearbyDonationsQuery,
   releaseClaimBody,
   myClaimsQuery,
+  confirmPickupBody,
 } from '../validators/ngo.validators.js';
 import * as ngo from '../controllers/ngo.controller.js';
 import { USER_TYPES } from '../constants/index.js';
@@ -43,6 +44,13 @@ router.post(
   requireJson,
   validate({ params: idParam, body: releaseClaimBody }),
   ngo.releaseClaim
+);
+// Pickup: the claiming NGO enters the donor's 6-digit code at handover.
+router.post(
+  '/donations/:id/pickup',
+  requireJson,
+  validate({ params: idParam, body: confirmPickupBody }),
+  ngo.confirmPickup
 );
 router.get('/claims', validate({ query: myClaimsQuery }), ngo.listMyClaims);
 

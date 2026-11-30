@@ -11,8 +11,14 @@ import {
   myClaimsQuery,
   confirmPickupBody,
   distributeBody,
+  uploadDocumentQuery,
+  documentParams,
 } from '../validators/ngo.validators.js';
-import { distributionPhotoUpload, ngoPhotoUploadLimiter } from '../middlewares/ngoUploads.middleware.js';
+import {
+  distributionPhotoUpload,
+  verificationDocumentUpload,
+  ngoUploadLimiter,
+} from '../middlewares/ngoUploads.middleware.js';
 import * as ngo from '../controllers/ngo.controller.js';
 import { USER_TYPES } from '../constants/index.js';
 
@@ -26,6 +32,17 @@ router.use(protect, requireUserType(USER_TYPES.NGO), loadCurrentUser, csrfGuard)
 // ---- Profile ----
 router.get('/profile', ngo.getProfile);
 router.patch('/profile', requireJson, validate({ body: updateNgoProfileBody }), ngo.updateProfile);
+
+// ---- Verification documents (multipart field "document"; ?type=REGISTRATION_CERTIFICATE ...) ----
+router.post(
+  '/documents',
+  validate({ query: uploadDocumentQuery }),
+  ngo.checkDocumentUploadAllowed, // before any file bytes are read
+  ngoUploadLimiter,
+  verificationDocumentUpload,
+  ngo.uploadDocument
+);
+router.delete('/documents/:documentId', validate({ params: documentParams }), ngo.deleteDocument);
 
 // ---- Donations (browsing is allowed before verification; claiming is not) ----
 // "/nearby" must come before "/:id", otherwise "nearby" would be treated as an id.
@@ -68,7 +85,7 @@ router.post(
   '/donations/:id/distribution-photo',
   validate({ params: idParam }),
   ngo.checkDistributionPhotoAllowed,
-  ngoPhotoUploadLimiter,
+  ngoUploadLimiter,
   distributionPhotoUpload,
   ngo.setDistributionPhoto
 );

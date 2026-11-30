@@ -5,6 +5,7 @@ import NgoProfile from '@/features/ngo/pages/NgoProfile.jsx';
 import BrowseDonations from '@/features/ngo/pages/BrowseDonations.jsx';
 import NgoDonationDetail from '@/features/ngo/pages/NgoDonationDetail.jsx';
 import MyClaims from '@/features/ngo/pages/MyClaims.jsx';
+import NgoNotifications from '@/features/ngo/pages/NgoNotifications.jsx';
 import ProtectedRoute from '@/components/shared/ProtectedRoute.jsx';
 import { USER_TYPES } from '@/constants/index.js';
 
@@ -21,6 +22,7 @@ export default function NgoRoutes() {
           <Route path="donations" element={<BrowseDonations />} />
           <Route path="donations/:id" element={<NgoDonationDetail />} />
           <Route path="claims" element={<MyClaims />} />
+          <Route path="notifications" element={<NgoNotifications />} />
           <Route path="profile" element={<NgoProfile />} />
         </Route>
       </Routes>

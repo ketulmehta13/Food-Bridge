@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/features/auth/AuthContext.jsx';
 import { getNgoProfile, updateNgoProfile } from '@/features/ngo/api/ngo.api.js';
 import VerificationBanner from '@/features/ngo/components/VerificationBanner.jsx';
+import VerificationDocuments from '@/features/ngo/components/VerificationDocuments.jsx';
 import Input from '@/components/ui/Input.jsx';
 import Button from '@/components/ui/Button.jsx';
 import Card from '@/components/ui/Card.jsx';
@@ -267,6 +268,17 @@ export default function NgoProfile() {
           {!hasChanges && <span className="text-sm text-gray-500">No unsaved changes</span>}
         </div>
       </form>
+
+      {/* Separate from the form above: uploads/deletes save immediately. */}
+      <div className="mt-6">
+        <VerificationDocuments
+          user={profile}
+          onUserUpdated={(updated) => {
+            setProfile(updated);
+            updateUser(updated); // banner + header pick up a changed verification status
+          }}
+        />
+      </div>
     </PageShell>
   );
 }

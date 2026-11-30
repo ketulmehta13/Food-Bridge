@@ -5,6 +5,7 @@ import {
   USER_TYPES,
   VERIFICATION_STATUS,
   DONOR_CATEGORIES,
+  NGO_DOCUMENT_TYPES,
 } from '../constants/index.js';
 
 // Shared User model for donors, NGOs and admins. Owner: Ketul.
@@ -41,8 +42,10 @@ const pointSchema = new mongoose.Schema(
 const documentSchema = new mongoose.Schema(
   {
     name: { type: String, trim: true, required: true },
-    url: { type: String, required: true },
-    publicId: { type: String, required: true }, // needed to delete from Cloudinary
+    docType: { type: String, enum: Object.values(NGO_DOCUMENT_TYPES) },
+    fileType: { type: String, enum: ['pdf', 'jpeg', 'png'] },
+    url: { type: String, required: true }, // signed link (private storage)
+    publicId: { type: String, required: true }, // needed to delete from Cloudinary; never sent to clients
     uploadedAt: { type: Date, default: Date.now },
   },
   { _id: true }
@@ -175,6 +178,10 @@ userSchema.set('toJSON', {
     delete ret.password;
     delete ret.refreshTokenHash;
     delete ret.__v;
+    // Storage ids allow deleting files: never send them to clients.
+    if (Array.isArray(ret.ngoProfile?.documents)) {
+      ret.ngoProfile.documents = ret.ngoProfile.documents.map(({ publicId, ...doc }) => doc);
+    }
     return ret;
   },
 });

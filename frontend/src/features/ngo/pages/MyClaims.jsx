@@ -7,7 +7,8 @@ import Alert from '@/components/ui/Alert.jsx';
 import EmptyState from '@/components/ui/EmptyState.jsx';
 import Pagination from '@/components/ui/Pagination.jsx';
 import useAsync from '@/hooks/useAsync.js';
-import { DONATION_STATUS } from '@/constants/index.js';
+import { useSocketEvent } from '@/components/shared/SocketProvider.jsx';
+import { DONATION_STATUS, SOCKET_EVENTS } from '@/constants/index.js';
 import { formatDateTime, formatWindow } from '@/utils/format.js';
 
 const S = DONATION_STATUS;
@@ -63,7 +64,10 @@ export default function MyClaims() {
     () => ({ limit: PAGE_SIZE, page, ...(status && { status }) }),
     [status, page]
   );
-  const { data, error, loading } = useAsync(() => getMyClaims(query), [query]);
+  const { data, error, loading, reload } = useAsync(() => getMyClaims(query), [query]);
+
+  // A donor cancelled one of our claims: refresh the list and the tab counts.
+  useSocketEvent(SOCKET_EVENTS.DONATION_CANCELLED, () => reload());
 
   const counts = data?.counts ?? {};
   const total = Object.values(counts).reduce((a, b) => a + b, 0);

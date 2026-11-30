@@ -4,6 +4,7 @@ import * as ngoService from '../services/ngo.service.js';
 import * as ngoDonations from '../services/ngoDonations.service.js';
 import * as ngoClaims from '../services/ngoClaims.service.js';
 import * as ngoDistribution from '../services/ngoDistribution.service.js';
+import * as ngoDocuments from '../services/ngoDocuments.service.js';
 
 // Thin handlers for /api/ngo/*: read validated input, call one service, send the response.
 
@@ -76,4 +77,29 @@ export const checkDistributionPhotoAllowed = asyncHandler(async (req, res, next)
 export const setDistributionPhoto = asyncHandler(async (req, res) => {
   const result = await ngoDistribution.setDistributionPhoto(req.user.id, req.params.id, req.files[0]);
   ApiResponse.send(res, 200, result, 'Photo saved');
+});
+
+// ---- Verification documents ----
+
+/** Runs before the upload is parsed: room for one more document? */
+export const checkDocumentUploadAllowed = asyncHandler(async (req, res, next) => {
+  await ngoDocuments.assertCanUploadDocument(req.user.id);
+  next();
+});
+
+export const uploadDocument = asyncHandler(async (req, res) => {
+  const { user, verificationReset } = await ngoDocuments.uploadDocument(req.user.id, req.query.type, req.files[0]);
+  ApiResponse.send(
+    res,
+    201,
+    { user, verificationReset },
+    verificationReset
+      ? 'Document uploaded. Your NGO has been sent back for admin review.'
+      : 'Document uploaded'
+  );
+});
+
+export const deleteDocument = asyncHandler(async (req, res) => {
+  const result = await ngoDocuments.deleteDocument(req.user.id, req.params.documentId);
+  ApiResponse.send(res, 200, result, 'Document deleted');
 });

@@ -1,5 +1,6 @@
 import rateLimit from 'express-rate-limit';
 import { createUploadMiddleware } from './upload.middleware.js';
+import { NGO_LIMITS } from '../constants/index.js';
 
 // Upload + rate-limit middlewares for NGO routes. Owner: Ketul.
 
@@ -13,11 +14,19 @@ export const distributionPhotoUpload = createUploadMiddleware({
   allowedTypes: ['jpeg', 'png', 'webp'],
 });
 
-/** At most 20 photo uploads per NGO per hour (each one costs storage). Use after loadCurrentUser. */
-export const ngoPhotoUploadLimiter = rateLimit({
+/** Verification document: field "document", exactly one pdf/jpeg/png up to 10 MB. */
+export const verificationDocumentUpload = createUploadMiddleware({
+  field: 'document',
+  maxFiles: 1,
+  maxFileSizeBytes: NGO_LIMITS.MAX_DOCUMENT_MB * MB,
+  allowedTypes: ['pdf', 'jpeg', 'png'],
+});
+
+/** At most 20 file uploads per NGO per hour (each one costs storage). Use after loadCurrentUser. */
+export const ngoUploadLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 20,
-  keyGenerator: (req) => `ngo-photo:${req.user.id}`,
+  keyGenerator: (req) => `ngo-upload:${req.user.id}`,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   skip: () => process.env.NODE_ENV === 'test',

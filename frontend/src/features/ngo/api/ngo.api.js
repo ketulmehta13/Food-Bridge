@@ -67,3 +67,19 @@ export const uploadDistributionPhoto = async (id, file) => {
   const res = await api.post(`/ngo/donations/${id}/distribution-photo`, form);
   return { ...res.data.data, message: res.data.message };
 };
+
+// ---- Verification documents ----
+
+/** POST /api/ngo/documents?type=... (multipart "document") -> { user, verificationReset } + message */
+export const uploadNgoDocument = async (type, file) => {
+  const form = new FormData();
+  form.append('document', file);
+  const res = await api.post('/ngo/documents', form, { params: { type } });
+  return { ...res.data.data, message: res.data.message };
+};
+
+/** DELETE /api/ngo/documents/:id -> { user } + message */
+export const deleteNgoDocument = async (id) => {
+  const res = await api.delete(`/ngo/documents/${id}`);
+  return { ...res.data.data, message: res.data.message };
+};

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { paginationFields, paginationQuery, trimmedString, pickupOtpSchema } from './common.validators.js';
-import { FOOD_TYPES, FOOD_CATEGORIES, DONATION_STATUS } from '../constants/index.js';
+import { paginationFields, paginationQuery, trimmedString, pickupOtpSchema, objectId } from './common.validators.js';
+import { FOOD_TYPES, FOOD_CATEGORIES, DONATION_STATUS, NGO_DOCUMENT_TYPES } from '../constants/index.js';
 
 // Zod schemas for /api/ngo/*. Owner: Ketul.
 
@@ -127,3 +127,15 @@ export const distributeBody = z.strictObject({
     .optional()
     .transform((value) => value || undefined),
 });
+
+// ---------------------------------------------------------------------------
+// Verification documents
+// ---------------------------------------------------------------------------
+
+/** Query of POST /api/ngo/documents?type=...: which document this is. */
+export const uploadDocumentQuery = z.strictObject({
+  type: z.enum(Object.values(NGO_DOCUMENT_TYPES)),
+});
+
+/** Params of DELETE /api/ngo/documents/:documentId. */
+export const documentParams = z.strictObject({ documentId: objectId });

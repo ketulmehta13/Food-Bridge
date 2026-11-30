@@ -112,4 +112,23 @@ export const SOCKET_EVENTS = Object.freeze({
 // Business limits for NGOs. The server enforces all of these.
 export const NGO_LIMITS = Object.freeze({
   MAX_ACTIVE_CLAIMS: 5, // CLAIMED (not yet picked up) donations one NGO may hold at a time
+  MAX_DOCUMENTS: 5, // verification documents per NGO
+  MAX_DOCUMENT_MB: 10,
+});
+
+// Verification documents an NGO can upload (key -> label shown to people).
+export const NGO_DOCUMENT_TYPES = Object.freeze({
+  REGISTRATION_CERTIFICATE: 'REGISTRATION_CERTIFICATE',
+  TAX_EXEMPTION_12A_80G: 'TAX_EXEMPTION_12A_80G',
+  PAN_CARD: 'PAN_CARD',
+  FCRA_CERTIFICATE: 'FCRA_CERTIFICATE',
+  OTHER: 'OTHER',
+});
+
+export const NGO_DOCUMENT_LABELS = Object.freeze({
+  REGISTRATION_CERTIFICATE: 'Registration certificate',
+  TAX_EXEMPTION_12A_80G: '12A / 80G tax exemption',
+  PAN_CARD: 'PAN card',
+  FCRA_CERTIFICATE: 'FCRA certificate',
+  OTHER: 'Other document',
 });

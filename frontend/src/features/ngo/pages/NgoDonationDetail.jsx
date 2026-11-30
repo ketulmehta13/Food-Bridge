@@ -10,8 +10,9 @@ import Alert from '@/components/ui/Alert.jsx';
 import EmptyState from '@/components/ui/EmptyState.jsx';
 import PickupOtpForm from '@/features/ngo/components/PickupOtpForm.jsx';
 import DistributionPanel from '@/features/ngo/components/DistributionPanel.jsx';
+import { useSocketEvent } from '@/components/shared/SocketProvider.jsx';
 import useAsync from '@/hooks/useAsync.js';
-import { DONATION_STATUS, VERIFICATION_STATUS } from '@/constants/index.js';
+import { DONATION_STATUS, VERIFICATION_STATUS, SOCKET_EVENTS } from '@/constants/index.js';
 import { getErrorMessage } from '@/utils/apiError.js';
 import { label, formatDateTime, formatWindow, timeLeft, formatKm } from '@/utils/format.js';
 
@@ -35,6 +36,18 @@ export default function NgoDonationDetail() {
   const [reason, setReason] = useState('');
 
   const donation = data?.donation;
+
+  // ---- Live updates for this donation ----
+  // Someone else claimed it (or it was cancelled/expired) while we were looking at it.
+  useSocketEvent(SOCKET_EVENTS.DONATION_REMOVED, ({ id: removedId }) => {
+    if (removedId !== id || donation?.claimedByMe) return;
+    setNotice({ tone: 'warning', text: 'This donation is no longer available – another NGO may have just claimed it.' });
+    setData((d) => (d ? { donation: { ...d.donation, status: 'UNAVAILABLE' } } : d));
+  });
+  // The donor cancelled OUR claim: reload to show the cancelled state and reason.
+  useSocketEvent(SOCKET_EVENTS.DONATION_CANCELLED, ({ id: cancelledId }) => {
+    if (cancelledId === id) reload();
+  });
   const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/ngo/donations'));
   const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 

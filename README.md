@@ -115,7 +115,9 @@ import useAsync from '@/hooks/useAsync.js';
 | Where | What | Use it for |
 | ----- | ---- | ---------- |
 | `components/ui/` | `Button`, `Input`, `Select`, `Card`, `Alert`, `EmptyState`, `Pagination` | Basic building blocks (all responsive, 16px inputs on phones) |
-| `components/shared/` | `ProtectedRoute`, `StatusBadge`, `FoodTypeBadge`, `LocationField` | App-specific pieces used by several features |
+| `components/shared/` | `ProtectedRoute`, `StatusBadge`, `FoodTypeBadge`, `LocationField`, `NotificationBell` | App-specific pieces used by several features |
+| `components/shared/SocketProvider.jsx` | `<SocketProvider>`, `useSocketEvent(event, fn)`, `useSocketStatus()` | One live connection per layout; react to `SOCKET_EVENTS` (reconnects after token refresh) |
+| `api/notifications.api.js` | `getNotifications`, `getUnreadCount`, `markNotificationRead`, `markAllNotificationsRead` | In-app notifications for any role |
 | `hooks/` | `useAuth()`, `useAsync(fn, deps)`, `useGeolocation()` | Logged-in user; loading/error/data for API calls; browser location |
 | `utils/` | `format.js` (labels, dates, time left, km), `apiError.js` (error messages, field errors) | Display + error helpers |
 | `api/axiosInstance.js` | Shared axios client | Cookies, CSRF header and token refresh are handled for you |

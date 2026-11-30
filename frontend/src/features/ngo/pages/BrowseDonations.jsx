@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth/AuthContext.jsx';
 import { getNearbyDonations } from '@/features/ngo/api/ngo.api.js';
@@ -11,7 +11,8 @@ import EmptyState from '@/components/ui/EmptyState.jsx';
 import Pagination from '@/components/ui/Pagination.jsx';
 import useAsync from '@/hooks/useAsync.js';
 import useGeolocation from '@/hooks/useGeolocation.js';
-import { FOOD_TYPES, FOOD_CATEGORIES, VERIFICATION_STATUS } from '@/constants/index.js';
+import { useSocketEvent, useSocketStatus } from '@/components/shared/SocketProvider.jsx';
+import { FOOD_TYPES, FOOD_CATEGORIES, VERIFICATION_STATUS, SOCKET_EVENTS } from '@/constants/index.js';
 import { toOptions, formatKm } from '@/utils/format.js';
 
 const PAGE_SIZE = 10;
@@ -41,7 +42,32 @@ export default function BrowseDonations() {
     return q;
   }, [params]);
 
-  const { data, error, loading, reload } = useAsync(() => getNearbyDonations(query), [query]);
+  const { data, error, loading, reload, setData } = useAsync(() => getNearbyDonations(query), [query]);
+
+  // ---- Live updates ----
+  const live = useSocketStatus();
+  const [newCount, setNewCount] = useState(0); // new donations posted since the list loaded
+
+  // New food posted within this NGO's service radius: offer to show it.
+  useSocketEvent(SOCKET_EVENTS.DONATION_NEW, () => setNewCount((n) => n + 1));
+
+  // Claimed by someone else / cancelled / expired: take it off the list right away.
+  useSocketEvent(SOCKET_EVENTS.DONATION_REMOVED, ({ id }) => {
+    setData((d) => {
+      if (!d?.items.some((item) => item._id === id)) return d;
+      const total = Math.max(0, d.pagination.total - 1);
+      return {
+        ...d,
+        items: d.items.filter((item) => item._id !== id),
+        pagination: { ...d.pagination, total },
+      };
+    });
+  });
+
+  const showNew = () => {
+    setNewCount(0);
+    reload();
+  };
 
   // Change some filters; any filter change goes back to page 1.
   const update = (changes) => {
@@ -71,13 +97,24 @@ export default function BrowseDonations() {
     <main className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-gray-900">Find food</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-900">
+            Find food
+            {live && (
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800"
+                title="New donations appear automatically"
+              >
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-600" aria-hidden />
+                Live
+              </span>
+            )}
+          </h1>
           <p className="mt-1 text-sm text-gray-600">
             Surplus food available for pickup near {usingCurrent ? 'your current location' : 'your saved location'}
             {data?.search ? ` (within ${data.search.radiusKm} km)` : ''}.
           </p>
         </div>
-        <Button variant="secondary" onClick={reload} loading={loading} className="px-3 py-1.5">
+        <Button variant="secondary" onClick={showNew} loading={loading} className="px-3 py-1.5">
           Refresh
         </Button>
       </div>
@@ -133,6 +170,16 @@ export default function BrowseDonations() {
       </section>
 
       {/* Results */}
+      {newCount > 0 && (
+        <button
+          type="button"
+          onClick={showNew}
+          className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm font-semibold text-green-800 hover:bg-green-100"
+        >
+          🍱 {newCount} new donation{newCount === 1 ? '' : 's'} nearby – show
+        </button>
+      )}
+
       <section className="mt-6" aria-live="polite">
         <Alert tone="error" className="mb-4">{error || geoError}</Alert>
 

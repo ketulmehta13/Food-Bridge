@@ -76,7 +76,9 @@ describe('GET /api/donor/donations', () => {
   it('returns summary fields only, with the first photo as coverPhoto', async () => {
     const res = await list(donorA);
     const item = res.body.data.items[0];
-    assert.deepEqual(item.coverPhoto, { url: 'https://img/1.jpg', publicId: 'p1' });
+    assert.deepEqual(Object.keys(item.coverPhoto).sort(), ['_id', 'url']);
+    assert.equal(item.coverPhoto.url, 'https://img/1.jpg');
+    assert.ok(!res.text.includes('publicId'));
     for (const hidden of ['photos', 'notes', 'allergenInfo', 'contactPhone', 'safetyChecklist', 'pickupOtpHash', 'otpAttempts', 'donor']) {
       assert.ok(!(hidden in item), `"${hidden}" should not be in list items`);
     }

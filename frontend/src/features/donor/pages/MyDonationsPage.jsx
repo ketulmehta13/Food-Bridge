@@ -73,6 +73,7 @@ export default function MyDonationsPage() {
         <table className="w-full text-left text-sm">
           <thead className="bg-gray-50 text-gray-600">
             <tr>
+              <th className="px-3 py-2">Photo</th>
               <th className="px-3 py-2">Posted</th>
               <th className="px-3 py-2">Items</th>
               <th className="px-3 py-2">Servings</th>
@@ -83,10 +84,17 @@ export default function MyDonationsPage() {
           </thead>
           <tbody>
             {!loading && items.length === 0 && (
-              <tr><td colSpan={6} className="px-3 py-6 text-center text-gray-500">No donations.</td></tr>
+              <tr><td colSpan={7} className="px-3 py-6 text-center text-gray-500">No donations.</td></tr>
             )}
             {items.map((d) => (
               <tr key={d._id} className="border-t border-gray-100">
+                <td className="px-3 py-2">
+                  {d.coverPhoto ? (
+                    <img src={d.coverPhoto.url} alt="" className="h-10 w-10 rounded object-cover" />
+                  ) : (
+                    <span className="text-gray-400">—</span>
+                  )}
+                </td>
                 <td className="px-3 py-2">{formatDateTime(d.createdAt)}</td>
                 <td className="px-3 py-2">{d.items.map((i) => i.name).join(', ')}</td>
                 <td className="px-3 py-2">{d.totalServings}</td>

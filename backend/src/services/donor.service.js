@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { Donation } from '../models/Donation.js';
+import { Donation, toPublicPhoto } from '../models/Donation.js';
 import { ClaimHistory } from '../models/ClaimHistory.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -158,7 +158,7 @@ export const listMyDonations = async (donorId, { page, limit, status, sort }) =>
 
   const items = result.items.map(({ photos, ...rest }) => ({
     ...rest,
-    coverPhoto: photos?.[0] ?? null,
+    coverPhoto: photos?.[0] ? toPublicPhoto(photos[0]) : null,
   }));
   return { items, pagination: result.pagination };
 };

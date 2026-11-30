@@ -31,6 +31,18 @@ const imageSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// A food photo: same fields plus its own _id, so a single photo can be deleted.
+const photoSchema = new mongoose.Schema(
+  {
+    url: { type: String, required: true, maxlength: 500 },
+    publicId: { type: String, required: true, maxlength: 200 },
+  },
+  { _id: true }
+);
+
+/** Public view of a photo: never expose the storage publicId. */
+export const toPublicPhoto = ({ _id, url }) => ({ _id, url });
+
 // Every checklist item must be confirmed (true) before food can be posted.
 const mustBeTrue = { validator: (v) => v === true, message: 'All safety checks must be confirmed' };
 const checkField = { type: Boolean, required: true, validate: mustBeTrue };
@@ -79,7 +91,7 @@ const donationSchema = new mongoose.Schema(
     contactPhone: { type: String, trim: true, match: [/^\+?[0-9]{10,15}$/, 'Invalid phone number'] },
 
     photos: {
-      type: [imageSchema],
+      type: [photoSchema],
       default: [],
       validate: {
         validator: (arr) => arr.length <= DONATION_LIMITS.MAX_PHOTOS,
@@ -152,12 +164,13 @@ donationSchema.pre('validate', function () {
   }
 });
 
-// Never expose OTP data in JSON responses.
+// Never expose OTP data or storage ids in JSON responses.
 donationSchema.set('toJSON', {
   transform: (doc, ret) => {
     delete ret.pickupOtpHash;
     delete ret.otpAttempts;
     delete ret.__v;
+    if (Array.isArray(ret.photos)) ret.photos = ret.photos.map(toPublicPhoto);
     return ret;
   },
 });

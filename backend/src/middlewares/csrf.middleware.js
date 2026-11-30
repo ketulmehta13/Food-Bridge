@@ -28,3 +28,11 @@ export const requireJson = (req, res, next) => {
   }
   next();
 };
+
+/** Reject any request body (400), for endpoints that take none (e.g. DELETE). */
+export const rejectBody = (req, res, next) => {
+  const hasBody =
+    req.headers['transfer-encoding'] !== undefined || Number(req.headers['content-length']) > 0;
+  if (hasBody) return next(ApiError.badRequest('This endpoint does not accept a request body'));
+  next();
+};

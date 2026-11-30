@@ -8,6 +8,7 @@ import rateLimit from 'express-rate-limit';
  */
 export const DONOR_RATE_LIMITS = Object.freeze({
   CREATE_DONATION: Object.freeze({ windowMs: 60 * 60 * 1000, limit: 20 }), // 20 posts / hour
+  PHOTO_UPLOAD: Object.freeze({ windowMs: 60 * 60 * 1000, limit: 30 }), // 30 uploads / hour
 });
 
 const perUserLimiter = ({ windowMs, limit }) =>
@@ -26,3 +27,6 @@ const perUserLimiter = ({ windowMs, limit }) =>
 
 /** Limits how many donations one donor can post per window. */
 export const createDonationLimiter = perUserLimiter(DONOR_RATE_LIMITS.CREATE_DONATION);
+
+/** Limits how many photo upload requests one donor can make per window. */
+export const photoUploadLimiter = perUserLimiter(DONOR_RATE_LIMITS.PHOTO_UPLOAD);

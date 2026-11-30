@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { createDonation, describeError } from '../api/donor.api.js';
 import ApiResult from '../components/ApiResult.jsx';
 import DevTokenNotice from '../components/DevTokenNotice.jsx';
@@ -9,6 +9,7 @@ import { sampleForm, buildBody } from '../utils/donationForm.js';
 
 // Test page: post a donation (/donor/donations/new). Pre-filled so one click submits.
 export default function CreateDonationPage() {
+  const navigate = useNavigate();
   const [form, setForm] = useState(sampleForm);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(undefined);
@@ -21,6 +22,8 @@ export default function CreateDonationPage() {
     try {
       const res = await createDonation(buildBody(form));
       setResult(res.data);
+      // Go to the new donation so photos can be added straight away.
+      navigate(`/donor/donations/${res.data.data._id}`);
     } catch (err) {
       setError(describeError(err));
     } finally {

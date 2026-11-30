@@ -19,6 +19,7 @@ export default function NgoDashboard() {
     { label: 'To pick up', value: counts[S.CLAIMED] ?? 0, to: '/ngo/claims' },
     { label: 'Picked up', value: counts[S.PICKED_UP] ?? 0, to: '/ngo/claims?status=PICKED_UP' },
     { label: 'Distributed', value: counts[S.DISTRIBUTED] ?? 0, to: '/ngo/claims?status=DISTRIBUTED' },
+    { label: 'People fed', value: data?.totals?.peopleFed ?? 0, to: '/ngo/claims?status=DISTRIBUTED' },
   ];
 
   return (
@@ -28,7 +29,7 @@ export default function NgoDashboard() {
 
       <VerificationBanner user={user} className="mt-6" />
 
-      <div className="mt-6 grid grid-cols-3 gap-3 sm:gap-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
         {stats.map((s) => (
           <Link
             key={s.label}

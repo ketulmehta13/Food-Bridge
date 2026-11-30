@@ -9,7 +9,10 @@ import {
   nearbyDonationsQuery,
   releaseClaimBody,
   myClaimsQuery,
+  confirmPickupBody,
+  distributeBody,
 } from '../validators/ngo.validators.js';
+import { distributionPhotoUpload, ngoPhotoUploadLimiter } from '../middlewares/ngoUploads.middleware.js';
 import * as ngo from '../controllers/ngo.controller.js';
 import { USER_TYPES } from '../constants/index.js';
 
@@ -44,6 +47,30 @@ router.post(
   validate({ params: idParam, body: releaseClaimBody }),
   ngo.releaseClaim
 );
+// Pickup: the claiming NGO enters the donor's 6-digit code at handover.
+router.post(
+  '/donations/:id/pickup',
+  requireJson,
+  validate({ params: idParam, body: confirmPickupBody }),
+  ngo.confirmPickup
+);
 router.get('/claims', validate({ query: myClaimsQuery }), ngo.listMyClaims);
+
+// ---- Distribution (only the NGO that picked the food up) ----
+router.post(
+  '/donations/:id/distribute',
+  requireJson,
+  validate({ params: idParam, body: distributeBody }),
+  ngo.markDistributed
+);
+// Optional photo, multipart field "photo". Checked before any file bytes are read.
+router.post(
+  '/donations/:id/distribution-photo',
+  validate({ params: idParam }),
+  ngo.checkDistributionPhotoAllowed,
+  ngoPhotoUploadLimiter,
+  distributionPhotoUpload,
+  ngo.setDistributionPhoto
+);
 
 export default router;

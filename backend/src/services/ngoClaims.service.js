@@ -1,9 +1,11 @@
 import mongoose from 'mongoose';
-import { Donation } from '../models/Donation.js';
+import { Donation, toPublicPhoto } from '../models/Donation.js';
 import { ApiError } from '../utils/ApiError.js';
 import { paginate } from '../utils/queryBuilder.js';
 import { transitionDonation, logClaimAction } from './donationStatus.service.js';
 import { getDonationForNgo } from './ngoDonations.service.js';
+import { verifyPickupOtp } from './pickupOtp.service.js';
+import * as donationEvents from './donationEvents.service.js';
 import { DONATION_STATUS, CLAIM_ACTIONS, NGO_LIMITS } from '../constants/index.js';
 
 // NGO claims: claim, release and list. Owner: Ketul.
@@ -31,6 +33,7 @@ const CLAIM_LIST_FIELDS = {
   cancelledAt: 1,
   cancelReason: 1,
   otpGeneratedAt: 1,
+  beneficiariesCount: 1,
   photos: { $slice: 1 },
   donor: 1,
 };
@@ -58,9 +61,10 @@ export const claimDonation = async (ngoId, donationId) => {
   }
 
   const now = new Date();
+  let claimed;
   try {
     await mongoose.connection.transaction(async (session) => {
-      await transitionDonation({
+      claimed = await transitionDonation({
         donationId,
         from: [S.AVAILABLE],
         to: S.CLAIMED,
@@ -82,7 +86,9 @@ export const claimDonation = async (ngoId, donationId) => {
     throw err;
   }
 
-  // FEATURE 6 HOOK: notify the donor that an NGO claimed their donation (not built yet).
+  // After the commit: tell the donor and remove the food from other NGOs' live feeds.
+  // Never throws (a failed alert must not fail the claim).
+  await donationEvents.claimed(claimed);
 
   return getDonationForNgo(ngoId, donationId);
 };
@@ -135,7 +141,8 @@ export const releaseClaim = async (ngoId, donationId, reason) => {
     });
   });
 
-  // FEATURE 6 HOOK: notify the donor and nearby NGOs that the food is available again.
+  // TODO(Jay): add donationEvents.released() (tell the donor, re-announce to nearby NGOs)
+  // and call it here.
 
   return { released: true };
 };
@@ -145,7 +152,7 @@ export const releaseClaim = async (ngoId, donationId, reason) => {
  *
  * @param {string} ngoId
  * @param {{ page: number, limit: number, status?: string }} query validated query
- * @returns {Promise<{ items: object[], pagination: object, counts: Record<string, number> }>}
+ * @returns {Promise<{ items: object[], pagination: object, counts: Record<string, number>, totals: { peopleFed: number } }>}
  */
 export const listMyClaims = async (ngoId, { page, limit, status }) => {
   const filter = { claimedBy: ngoId };
@@ -162,17 +169,41 @@ export const listMyClaims = async (ngoId, { page, limit, status }) => {
     }),
     Donation.aggregate([
       { $match: { claimedBy: new mongoose.Types.ObjectId(String(ngoId)) } },
-      { $group: { _id: '$status', count: { $sum: 1 } } },
+      {
+        $group: {
+          _id: '$status',
+          count: { $sum: 1 },
+          peopleFed: { $sum: { $ifNull: ['$beneficiariesCount', 0] } },
+        },
+      },
     ]),
   ]);
 
   const items = result.items.map(({ photos, donor, otpGeneratedAt, ...rest }) => ({
     ...rest,
-    coverPhoto: photos?.[0] ?? null,
+    coverPhoto: photos?.[0] ? toPublicPhoto(photos[0]) : null,
     donorName: donor?.donorProfile?.businessName || donor?.name || 'Donor',
     pickupOtpReady: rest.status === S.CLAIMED && Boolean(otpGeneratedAt),
   }));
   const counts = Object.fromEntries(countRows.map((row) => [row._id, row.count]));
+  const totals = { peopleFed: countRows.reduce((sum, row) => sum + row.peopleFed, 0) };
 
-  return { items, pagination: result.pagination, counts };
+  return { items, pagination: result.pagination, counts, totals };
+};
+
+/**
+ * Confirm the pickup with the 6-digit OTP the donor gives at handover.
+ * Uses the shared verifyPickupOtp() (attempt limit, timing-safe check, CLAIMED -> PICKED_UP
+ * in a transaction, history entry, donor notification).
+ *
+ * @param {string} ngoId
+ * @param {string} donationId
+ * @param {string} otp 6 digits (validated by the route)
+ * @returns {Promise<{ donation: object }>} the NGO's view, now PICKED_UP
+ * @throws {ApiError} 400 wrong OTP (errors[0].attemptsLeft); 404 not claimed by this NGO;
+ *                    409 no OTP yet / not CLAIMED; 423 too many wrong attempts
+ */
+export const confirmPickup = async (ngoId, donationId, otp) => {
+  await verifyPickupOtp({ donationId, ngoId, otp });
+  return getDonationForNgo(ngoId, donationId);
 };

@@ -108,6 +108,7 @@ export const SOCKET_EVENTS = Object.freeze({
   DONATION_CANCELLED: 'donation:cancelled',
   DONATION_PICKED_UP: 'donation:pickedUp',
   DONATION_EXPIRED: 'donation:expired',
+  DONATION_DISTRIBUTED: 'donation:distributed',
   NOTIFICATION_NEW: 'notification:new',
 });
 

@@ -45,3 +45,25 @@ export const releaseClaim = async (id, reason) => {
 
 /** GET /api/ngo/claims -> { items, pagination, counts }. params: { page, limit, status } */
 export const getMyClaims = async (params) => (await api.get('/ngo/claims', { params })).data.data;
+
+/** POST /api/ngo/donations/:id/pickup with { otp } -> { donation } (now PICKED_UP) + message */
+export const confirmPickup = async (id, otp) => {
+  const res = await api.post(`/ngo/donations/${id}/pickup`, { otp });
+  return { ...res.data.data, message: res.data.message };
+};
+
+// ---- Distribution ----
+
+/** POST /api/ngo/donations/:id/distribute { beneficiariesCount, note? } -> { donation } + message */
+export const markDistributed = async (id, body) => {
+  const res = await api.post(`/ngo/donations/${id}/distribute`, body);
+  return { ...res.data.data, message: res.data.message };
+};
+
+/** POST /api/ngo/donations/:id/distribution-photo (multipart field "photo") -> { donation } */
+export const uploadDistributionPhoto = async (id, file) => {
+  const form = new FormData();
+  form.append('photo', file);
+  const res = await api.post(`/ngo/donations/${id}/distribution-photo`, form);
+  return { ...res.data.data, message: res.data.message };
+};

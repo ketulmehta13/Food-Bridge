@@ -1,9 +1,10 @@
 import mongoose from 'mongoose';
-import { Donation } from '../models/Donation.js';
+import { Donation, toPublicPhoto } from '../models/Donation.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { toPoint, distanceKm } from '../utils/geo.js';
 import { DONATION_STATUS } from '../constants/index.js';
+import { getOtpStatus } from './pickupOtp.service.js';
 
 // NGO side of donations: browse nearby food and view one donation. Owner: Ketul.
 // Functions take plain arguments (never req/res), like the donor services.
@@ -101,7 +102,8 @@ export const listNearbyDonations = async (ngoId, query) => {
 
   const total = result.total[0]?.count ?? 0;
   return {
-    items: result.items,
+    // Photos leave the server as { _id, url } only (never the storage publicId).
+    items: result.items.map((d) => ({ ...d, coverPhoto: d.coverPhoto ? toPublicPhoto(d.coverPhoto) : null })),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
     search: {
       radiusKm: radius,
@@ -147,7 +149,7 @@ export const getDonationForNgo = async (ngoId, donationId) => {
     preparedAt: donation.preparedAt,
     bestBefore: donation.bestBefore,
     pickupWindow: donation.pickupWindow,
-    photos: donation.photos ?? [],
+    photos: (donation.photos ?? []).map(toPublicPhoto),
     safetyChecklist: donation.safetyChecklist,
     allergenInfo: donation.allergenInfo ?? null,
     notes: donation.notes ?? null,
@@ -173,8 +175,13 @@ export const getDonationForNgo = async (ngoId, donationId) => {
     view.distributedAt = donation.distributedAt ?? null;
     view.cancelledAt = donation.cancelledAt ?? null;
     view.cancelReason = donation.cancelReason ?? null;
+    view.beneficiariesCount = donation.beneficiariesCount ?? null;
+    view.distributionNote = donation.distributionNote ?? null;
+    view.distributionPhoto = donation.distributionPhoto?.url ? { url: donation.distributionPhoto.url } : null;
     // True once the donor has generated the pickup OTP (never the OTP itself).
     view.pickupOtpReady = donation.status === DONATION_STATUS.CLAIMED && Boolean(donation.otpGeneratedAt);
+    // { generated, attemptsLeft, locked, ... } for the "enter pickup code" form.
+    if (donation.status === DONATION_STATUS.CLAIMED) view.pickupOtp = getOtpStatus(donation);
   }
 
   return { donation: view };

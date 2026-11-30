@@ -1,10 +1,15 @@
 import { Router } from 'express';
-import { protect, requireUserType } from '../middlewares/auth.middleware.js';
+import { protect, requireUserType, requireVerified } from '../middlewares/auth.middleware.js';
 import { loadCurrentUser } from '../middlewares/currentUser.middleware.js';
 import { csrfGuard, requireJson } from '../middlewares/csrf.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
-import { idParam } from '../validators/common.validators.js';
-import { updateNgoProfileBody, nearbyDonationsQuery } from '../validators/ngo.validators.js';
+import { idParam, emptyBody } from '../validators/common.validators.js';
+import {
+  updateNgoProfileBody,
+  nearbyDonationsQuery,
+  releaseClaimBody,
+  myClaimsQuery,
+} from '../validators/ngo.validators.js';
 import * as ngo from '../controllers/ngo.controller.js';
 import { USER_TYPES } from '../constants/index.js';
 
@@ -19,9 +24,26 @@ router.use(protect, requireUserType(USER_TYPES.NGO), loadCurrentUser, csrfGuard)
 router.get('/profile', ngo.getProfile);
 router.patch('/profile', requireJson, validate({ body: updateNgoProfileBody }), ngo.updateProfile);
 
-// ---- Donations (browsing is allowed before verification; claiming will need requireVerified) ----
+// ---- Donations (browsing is allowed before verification; claiming is not) ----
 // "/nearby" must come before "/:id", otherwise "nearby" would be treated as an id.
 router.get('/donations/nearby', validate({ query: nearbyDonationsQuery }), ngo.listNearbyDonations);
 router.get('/donations/:id', validate({ params: idParam }), ngo.getDonation);
+
+// ---- Claims ----
+router.post(
+  '/donations/:id/claim',
+  requireVerified,
+  requireJson,
+  validate({ params: idParam, body: emptyBody }),
+  ngo.claimDonation
+);
+// Releasing is allowed even if verification was withdrawn, so food is never stuck.
+router.post(
+  '/donations/:id/release',
+  requireJson,
+  validate({ params: idParam, body: releaseClaimBody }),
+  ngo.releaseClaim
+);
+router.get('/claims', validate({ query: myClaimsQuery }), ngo.listMyClaims);
 
 export default router;

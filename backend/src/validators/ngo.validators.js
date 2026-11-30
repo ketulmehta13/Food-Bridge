@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { paginationFields, trimmedString } from './common.validators.js';
-import { FOOD_TYPES, FOOD_CATEGORIES } from '../constants/index.js';
+import { paginationFields, paginationQuery, trimmedString } from './common.validators.js';
+import { FOOD_TYPES, FOOD_CATEGORIES, DONATION_STATUS } from '../constants/index.js';
 
 // Zod schemas for /api/ngo/*. Owner: Ketul.
 
@@ -84,3 +84,26 @@ export const nearbyDonationsQuery = z
     path: ['lat'],
     message: 'Send both lat and lng, or neither',
   });
+
+// ---------------------------------------------------------------------------
+// Claims
+// ---------------------------------------------------------------------------
+
+/** Body of POST /api/ngo/donations/:id/release. The reason is optional. */
+export const releaseClaimBody = z.strictObject({
+  reason: trimmedString(300, { min: 5 }).optional(),
+});
+
+/** Statuses a claimed donation can have (donor-cancelled claims keep claimedBy). */
+export const MY_CLAIM_STATUSES = Object.freeze([
+  DONATION_STATUS.CLAIMED,
+  DONATION_STATUS.PICKED_UP,
+  DONATION_STATUS.DISTRIBUTED,
+  DONATION_STATUS.CANCELLED,
+  DONATION_STATUS.EXPIRED,
+]);
+
+/** Query of GET /api/ngo/claims. Newest claim first. Unknown keys -> 400. */
+export const myClaimsQuery = paginationQuery.extend({
+  status: z.enum(MY_CLAIM_STATUSES).optional(),
+});

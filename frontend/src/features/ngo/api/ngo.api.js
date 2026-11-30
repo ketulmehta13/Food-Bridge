@@ -1,4 +1,4 @@
-import api from '../../../api/axiosInstance.js';
+import api from '@/api/axiosInstance.js';
 
 // All NGO API calls. Owner: Ketul. Paths are relative to /api.
 // Each function returns the "data" part of the backend response.
@@ -28,3 +28,20 @@ export const getNearbyDonations = async (params) =>
 
 /** GET /api/ngo/donations/:id -> { donation } */
 export const getNgoDonation = async (id) => (await api.get(`/ngo/donations/${id}`)).data.data;
+
+// ---- Claims ----
+
+/** POST /api/ngo/donations/:id/claim -> { donation } (now with pickup details) + message */
+export const claimDonation = async (id) => {
+  const res = await api.post(`/ngo/donations/${id}/claim`, {});
+  return { ...res.data.data, message: res.data.message };
+};
+
+/** POST /api/ngo/donations/:id/release with an optional { reason } -> message */
+export const releaseClaim = async (id, reason) => {
+  const res = await api.post(`/ngo/donations/${id}/release`, reason ? { reason } : {});
+  return { message: res.data.message };
+};
+
+/** GET /api/ngo/claims -> { items, pagination, counts }. params: { page, limit, status } */
+export const getMyClaims = async (params) => (await api.get('/ngo/claims', { params })).data.data;

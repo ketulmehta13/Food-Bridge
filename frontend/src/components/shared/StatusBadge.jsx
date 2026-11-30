@@ -1,4 +1,4 @@
-import { DONATION_STATUS_STYLES } from '../../constants/index.js';
+import { DONATION_STATUS_STYLES } from '@/constants/index.js';
 
 // Coloured pill for a donation status, e.g. <StatusBadge status="PICKED_UP" />.
 export default function StatusBadge({ status, className = '' }) {

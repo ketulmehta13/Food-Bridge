@@ -84,3 +84,8 @@ export const DONATION_LIMITS = Object.freeze({
   PAGE_SIZE_DEFAULT: 10,
   PAGE_SIZE_MAX: 50,
 });
+
+// Business limits for NGOs. The server enforces all of these.
+export const NGO_LIMITS = Object.freeze({
+  MAX_ACTIVE_CLAIMS: 5, // CLAIMED (not yet picked up) donations one NGO may hold at a time
+});

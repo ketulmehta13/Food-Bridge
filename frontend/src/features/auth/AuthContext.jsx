@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import api, { AUTH_EXPIRED_EVENT } from '../../api/axiosInstance.js';
-import { ROLES, USER_TYPES } from '../../constants/index.js';
+import api, { AUTH_EXPIRED_EVENT } from '@/api/axiosInstance.js';
+import { ROLES, USER_TYPES } from '@/constants/index.js';
 
 /**
  * Holds "who is logged in" for the whole app.

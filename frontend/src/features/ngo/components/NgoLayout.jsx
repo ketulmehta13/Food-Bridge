@@ -1,15 +1,17 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../auth/AuthContext.jsx';
-import Button from '../../../components/ui/Button.jsx';
+import { useAuth } from '@/features/auth/AuthContext.jsx';
+import Button from '@/components/ui/Button.jsx';
 
 // Navigation for NGO pages. Add a link here when a new NGO page is added.
 const NAV_LINKS = [
   { to: '/ngo', label: 'Dashboard', end: true },
   { to: '/ngo/donations', label: 'Find food' },
+  { to: '/ngo/claims', label: 'My claims' },
   { to: '/ngo/profile', label: 'Profile' },
 ];
 
 // Shared frame for every /ngo page: top bar with navigation + logout, page below.
+// Phones: logo + logout on the first row, the links on a second row that can scroll sideways.
 export default function NgoLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -21,20 +23,24 @@ export default function NgoLayout() {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-6">
-            <Link to="/" className="text-lg font-bold text-brand-dark">
-              FoodBridge
-            </Link>
-            <nav className="flex gap-1">
+      <header className="sticky top-0 z-10 border-b border-gray-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+          <Link to="/ngo" className="text-lg font-bold text-brand-dark">
+            FoodBridge
+          </Link>
+
+          <nav
+            aria-label="NGO"
+            className="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 md:order-none md:mx-0 md:w-auto md:flex-1 md:px-0"
+          >
+            <div className="flex w-max gap-1">
               {NAV_LINKS.map((link) => (
                 <NavLink
                   key={link.to}
                   to={link.to}
                   end={link.end}
                   className={({ isActive }) =>
-                    `rounded-md px-3 py-1.5 text-sm font-medium ${
+                    `whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium ${
                       isActive ? 'bg-brand-light text-brand-dark' : 'text-gray-600 hover:bg-gray-100'
                     }`
                   }
@@ -42,10 +48,13 @@ export default function NgoLayout() {
                   {link.label}
                 </NavLink>
               ))}
-            </nav>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-gray-600 sm:inline">{user.ngoProfile?.orgName}</span>
+            </div>
+          </nav>
+
+          <div className="ml-auto flex min-w-0 items-center gap-3">
+            <span className="hidden max-w-48 truncate text-sm text-gray-600 lg:inline">
+              {user.ngoProfile?.orgName}
+            </span>
             <Button variant="secondary" onClick={onLogout} className="px-3 py-1.5">
               Log out
             </Button>

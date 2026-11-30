@@ -171,6 +171,10 @@ export const getDonationForNgo = async (ngoId, donationId) => {
     view.claimedAt = donation.claimedAt ?? null;
     view.pickedUpAt = donation.pickedUpAt ?? null;
     view.distributedAt = donation.distributedAt ?? null;
+    view.cancelledAt = donation.cancelledAt ?? null;
+    view.cancelReason = donation.cancelReason ?? null;
+    // True once the donor has generated the pickup OTP (never the OTP itself).
+    view.pickupOtpReady = donation.status === DONATION_STATUS.CLAIMED && Boolean(donation.otpGeneratedAt);
   }
 
   return { donation: view };

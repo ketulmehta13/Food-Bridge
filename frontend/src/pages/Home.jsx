@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import api from '../api/axiosInstance.js';
-import { useAuth, homePathFor } from '../features/auth/AuthContext.jsx';
-import Button from '../components/ui/Button.jsx';
+import api from '@/api/axiosInstance.js';
+import { useAuth, homePathFor } from '@/features/auth/AuthContext.jsx';
+import Button from '@/components/ui/Button.jsx';
 
 // Landing page: login/register links (or dashboard link when logged in) + API health check.
 export default function Home() {

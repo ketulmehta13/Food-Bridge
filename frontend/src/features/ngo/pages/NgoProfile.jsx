@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from '../../auth/AuthContext.jsx';
-import { getNgoProfile, updateNgoProfile } from '../api/ngo.api.js';
-import VerificationBanner from '../components/VerificationBanner.jsx';
-import Input from '../../../components/ui/Input.jsx';
-import Button from '../../../components/ui/Button.jsx';
-import LocationField from '../../../components/shared/LocationField.jsx';
-import { VERIFICATION_STATUS } from '../../../constants/index.js';
-import { getErrorMessage, getFieldErrors } from '../../../utils/apiError.js';
+import { useAuth } from '@/features/auth/AuthContext.jsx';
+import { getNgoProfile, updateNgoProfile } from '@/features/ngo/api/ngo.api.js';
+import VerificationBanner from '@/features/ngo/components/VerificationBanner.jsx';
+import Input from '@/components/ui/Input.jsx';
+import Button from '@/components/ui/Button.jsx';
+import Card from '@/components/ui/Card.jsx';
+import Alert from '@/components/ui/Alert.jsx';
+import LocationField from '@/components/shared/LocationField.jsx';
+import { VERIFICATION_STATUS } from '@/constants/index.js';
+import { getErrorMessage, getFieldErrors } from '@/utils/apiError.js';
 
 // Editing these sends a verified NGO back to admin verification.
 const IDENTITY_FIELDS = ['orgName', 'registrationNumber'];
@@ -269,35 +271,12 @@ export default function NgoProfile() {
   );
 }
 
-// ---- Small layout helpers used only on this page ----
-
+// Page frame used only here.
 function PageShell({ children }) {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
+    <main className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
       <h1 className="mb-6 text-2xl font-bold text-gray-900">NGO profile</h1>
       {children}
     </main>
-  );
-}
-
-function Card({ title, subtitle, children }) {
-  return (
-    <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
-      <h2 className="font-semibold text-gray-900">{title}</h2>
-      {subtitle && <p className="mt-0.5 text-sm text-gray-500">{subtitle}</p>}
-      <div className="mt-4">{children}</div>
-    </section>
-  );
-}
-
-function Alert({ tone, children }) {
-  const styles =
-    tone === 'success'
-      ? 'border-green-200 bg-green-50 text-green-800'
-      : 'border-red-200 bg-red-50 text-red-700';
-  return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={`rounded-md border px-3 py-2 text-sm ${styles}`}>
-      {children}
-    </div>
   );
 }

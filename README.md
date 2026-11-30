@@ -103,6 +103,26 @@ Rules of thumb:
 - Small PRs, merged one at a time; pull `main` again before opening the next one.
 - Tell each other before `npm install`-ing a new package. On a `package-lock.json` conflict, take `main`'s version and re-run `npm install`.
 
+## Shared code (reuse before writing new)
+
+**Frontend: import with `@/`** (points at `frontend/src`, set up in `vite.config.js` + `jsconfig.json`), so any file can use shared code without `../../../` chains:
+
+```js
+import Button from '@/components/ui/Button.jsx';
+import useAsync from '@/hooks/useAsync.js';
+```
+
+| Where | What | Use it for |
+| ----- | ---- | ---------- |
+| `components/ui/` | `Button`, `Input`, `Select`, `Card`, `Alert`, `EmptyState`, `Pagination` | Basic building blocks (all responsive, 16px inputs on phones) |
+| `components/shared/` | `ProtectedRoute`, `StatusBadge`, `FoodTypeBadge`, `LocationField` | App-specific pieces used by several features |
+| `hooks/` | `useAuth()`, `useAsync(fn, deps)`, `useGeolocation()` | Logged-in user; loading/error/data for API calls; browser location |
+| `utils/` | `format.js` (labels, dates, time left, km), `apiError.js` (error messages, field errors) | Display + error helpers |
+| `api/axiosInstance.js` | Shared axios client | Cookies, CSRF header and token refresh are handled for you |
+| `constants/index.js` | Enums mirrored from the backend | Never hard-code `'AVAILABLE'`, `'VEG'`, … |
+
+**Backend:** shared rules live in one place each. Donation status changes go only through `services/donationStatus.service.js`, enums/limits in `constants/index.js`, reusable Zod pieces in `validators/common.validators.js`, helpers in `utils/` (`geo.js`, `tokens.js`, `otp.js`, `queryBuilder.js`).
+
 ## Commit style
 
 Use [Conventional Commit](https://www.conventionalcommits.org/) prefixes:

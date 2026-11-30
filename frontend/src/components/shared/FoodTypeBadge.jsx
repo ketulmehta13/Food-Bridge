@@ -1,4 +1,4 @@
-import { FOOD_TYPES } from '../../../constants/index.js';
+import { FOOD_TYPES } from '@/constants/index.js';
 
 // Small coloured pill: Veg (green), Non-veg (red), Vegan (teal).
 const STYLES = {

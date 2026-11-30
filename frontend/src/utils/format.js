@@ -1,4 +1,4 @@
-// Display helpers for NGO pages.
+// Display helpers shared by all pages (labels, dates, time left, distances).
 
 /** "FRUITS_VEGETABLES" -> "Fruits vegetables", "NON_VEG" -> "Non veg". */
 export const label = (value) => {

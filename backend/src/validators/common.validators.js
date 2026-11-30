@@ -35,3 +35,9 @@ export const longitude = z.coerce.number().min(-180).max(180);
  * @param {{ min?: number }} [opts] minimum length after trimming (default 1)
  */
 export const trimmedString = (max, { min = 1 } = {}) => z.string().trim().min(min).max(max);
+
+/** A pickup OTP: exactly 6 digits, as a string (numbers are rejected, leading zeros matter). */
+export const pickupOtpSchema = z.string().regex(/^\d{6}$/, 'OTP must be exactly 6 digits');
+
+/** For routes that take no body: any field -> 400. */
+export const emptyBody = z.strictObject({});

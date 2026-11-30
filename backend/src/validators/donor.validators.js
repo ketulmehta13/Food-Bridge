@@ -5,7 +5,13 @@ import {
   FOOD_TYPES,
   FOOD_CATEGORIES,
 } from '../constants/index.js';
-import { latitude, longitude, paginationQuery, trimmedString } from './common.validators.js';
+import {
+  latitude,
+  longitude,
+  objectId,
+  paginationQuery,
+  trimmedString,
+} from './common.validators.js';
 
 // Request schemas for /api/donor/*. Owner: Jay.
 
@@ -107,3 +113,6 @@ export const listMyDonationsQuery = paginationQuery.extend({
   status: z.enum(Object.values(DONATION_STATUS)).optional(),
   sort: z.enum(MY_DONATIONS_SORTS).default('-createdAt'),
 });
+
+/** Params of DELETE /api/donor/donations/:id/photos/:photoId. */
+export const photoParams = z.strictObject({ id: objectId, photoId: objectId });

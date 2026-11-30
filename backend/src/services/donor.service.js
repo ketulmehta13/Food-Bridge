@@ -1,10 +1,11 @@
 import mongoose from 'mongoose';
-import { Donation } from '../models/Donation.js';
+import { Donation, toPublicPhoto } from '../models/Donation.js';
 import { ClaimHistory } from '../models/ClaimHistory.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { toPoint } from '../utils/geo.js';
 import { paginate } from '../utils/queryBuilder.js';
+import { getOtpStatus } from './pickupOtp.service.js';
 import { DONATION_STATUS, DONATION_LIMITS } from '../constants/index.js';
 
 // Donor business logic. Owner: Jay. Functions take plain arguments (never req/res),
@@ -158,7 +159,7 @@ export const listMyDonations = async (donorId, { page, limit, status, sort }) =>
 
   const items = result.items.map(({ photos, ...rest }) => ({
     ...rest,
-    coverPhoto: photos?.[0] ?? null,
+    coverPhoto: photos?.[0] ? toPublicPhoto(photos[0]) : null,
   }));
   return { items, pagination: result.pagination };
 };
@@ -169,7 +170,8 @@ export const listMyDonations = async (donorId, { page, limit, status, sort }) =>
  *
  * @param {string} donorId
  * @param {string} donationId
- * @returns {Promise<{ donation: object, history: Array<{ action, reason, at }> }>}
+ * @returns {Promise<{ donation: object, history: Array<{ action, reason, at }>,
+ *   pickupOtp: object|null }>} pickupOtp = getOtpStatus(...) while CLAIMED, else null
  */
 export const getMyDonation = async (donorId, donationId) => {
   if (!mongoose.isValidObjectId(donationId)) throw ApiError.notFound('Donation not found');
@@ -189,10 +191,12 @@ export const getMyDonation = async (donorId, donationId) => {
   ]);
 
   const claimer = showClaimer ? donation.claimedBy : null;
+  // OTP state (attempts are read here, before toJSON removes the raw field).
+  const pickupOtp = donation.status === DONATION_STATUS.CLAIMED ? getOtpStatus(donation) : null;
   const json = donation.toJSON();
   json.claimedBy = claimer?.name
     ? { name: claimer.name, phone: claimer.phone ?? null, orgName: claimer.ngoProfile?.orgName ?? null }
     : null;
 
-  return { donation: json, history };
+  return { donation: json, history, pickupOtp };
 };

@@ -10,13 +10,15 @@
     "test": "node tests/run.js",
     "seed": "node scripts/seed.js",
     "dev:users": "node scripts/devUsers.js",
-    "dev:claim": "node scripts/devClaim.js"
+    "dev:claim": "node scripts/devClaim.js",
+    "dev:pickup": "node scripts/devPickup.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
+    "cloudinary": "^2.11.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
@@ -26,6 +28,7 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.1",
     "morgan": "^1.12.1",
+    "multer": "^2.5.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

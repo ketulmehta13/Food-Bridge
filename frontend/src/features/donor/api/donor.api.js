@@ -74,6 +74,24 @@ export const sendRaw = ({ method, url, text }) =>
 export const updateDonation = (id, changes) =>
   donorApi.patch(`/donor/donations/${encodeURIComponent(id)}`, changes);
 
+/**
+ * POST /api/donor/donations/:id/photos as multipart/form-data (field "photos").
+ * Content-Type is NOT set here: the browser adds it with the multipart boundary.
+ */
+export const uploadDonationPhotos = (id, files) => {
+  const form = new FormData();
+  for (const file of files) form.append('photos', file);
+  return donorApi.post(`/donor/donations/${encodeURIComponent(id)}/photos`, form);
+};
+
+/** DELETE /api/donor/donations/:id/photos/:photoId */
+export const deleteDonationPhoto = (id, photoId) =>
+  donorApi.delete(`/donor/donations/${encodeURIComponent(id)}/photos/${encodeURIComponent(photoId)}`);
+
+/** POST /api/donor/donations/:id/otp -> { otp, generatedAt, maxAttempts } (only while CLAIMED). */
+export const generatePickupOtp = (id) =>
+  donorApi.post(`/donor/donations/${encodeURIComponent(id)}/otp`, {});
+
 /** PATCH /api/donor/donations/:id/cancel. body: { reason? } */
 export const cancelDonation = (id, body = {}) =>
   donorApi.patch(`/donor/donations/${encodeURIComponent(id)}/cancel`, body);

@@ -4,6 +4,8 @@ import { getMyDonation, describeError } from '../api/donor.api.js';
 import ApiResult from '../components/ApiResult.jsx';
 import DevTokenNotice from '../components/DevTokenNotice.jsx';
 import CancelDonationBox from '../components/CancelDonationBox.jsx';
+import PhotoManager from '../components/PhotoManager.jsx';
+import PickupOtpPanel from '../components/PickupOtpPanel.jsx';
 import RawRequestPanel from '../components/RawRequestPanel.jsx';
 import StatusBadge from '../../../components/shared/StatusBadge.jsx';
 import { DONATION_STATUS } from '../../../constants/index.js';
@@ -41,6 +43,7 @@ export default function DonationDetailPage() {
 
   const d = data?.data?.donation;
   const history = data?.data?.history ?? [];
+  const pickupOtp = data?.data?.pickupOtp ?? null;
   const canEdit = d?.status === DONATION_STATUS.AVAILABLE;
   const canCancel = canEdit || d?.status === DONATION_STATUS.CLAIMED;
 
@@ -98,11 +101,25 @@ export default function DonationDetailPage() {
             </Row>
             <Row label="Allergen info">{d.allergenInfo}</Row>
             <Row label="Notes">{d.notes}</Row>
-            <Row label="Photos">{d.photos?.length ? `${d.photos.length} photo(s)` : null}</Row>
             {d.cancelReason && <Row label="Cancel reason">{d.cancelReason}</Row>}
             {d.cancelledAt && <Row label="Cancelled at">{formatDateTime(d.cancelledAt)}</Row>}
             <Row label="Posted">{formatDateTime(d.createdAt)}</Row>
           </dl>
+
+          {d.status === DONATION_STATUS.CLAIMED && (
+            <PickupOtpPanel
+              donationId={d._id}
+              status={pickupOtp}
+              onGenerated={() => setReloadKey((k) => k + 1)}
+            />
+          )}
+
+          <PhotoManager
+            donationId={d._id}
+            photos={d.photos}
+            editable={canEdit && new Date(d.bestBefore) > new Date()}
+            onChange={() => setReloadKey((k) => k + 1)}
+          />
 
           {canCancel && (
             <CancelDonationBox
@@ -139,6 +156,19 @@ export default function DonationDetailPage() {
           { label: 'PATCH edit', method: 'PATCH', path: `/donor/donations/${id}`, body: { totalServings: 10 } },
           { label: 'PATCH cancel', method: 'PATCH', path: `/donor/donations/${id}/cancel`, body: { reason: 'Event cancelled' } },
           { label: 'PATCH cancel (no reason)', method: 'PATCH', path: `/donor/donations/${id}/cancel`, body: {} },
+          { label: 'POST generate OTP', method: 'POST', path: `/donor/donations/${id}/otp`, body: {} },
+          { label: 'POST OTP with a body (attack)', method: 'POST', path: `/donor/donations/${id}/otp`, body: { otp: '123456' } },
+          {
+            label: 'DELETE first photo',
+            method: 'DELETE',
+            path: `/donor/donations/${id}/photos/${d?.photos?.[0]?._id ?? '<photoId>'}`,
+          },
+          {
+            label: 'POST photo as JSON URL (attack)',
+            method: 'POST',
+            path: `/donor/donations/${id}/photos`,
+            body: { photos: [{ url: 'https://evil.example/x.jpg' }] },
+          },
         ]}
       />
     </main>

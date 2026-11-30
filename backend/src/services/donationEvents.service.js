@@ -20,12 +20,14 @@ const MAX_ALERTED_NGOS = 500;
 /** Email only the nearest NGOs per new donation (SMTP providers limit daily volume). */
 export const MAX_NEW_DONATION_EMAILS = 50;
 
-/** Run an event handler without ever throwing. */
+/** Run an event handler without ever throwing. Resolves true on success, false on failure. */
 const safely = (name, fn) => async (...args) => {
   try {
     await fn(...args);
+    return true;
   } catch (err) {
     console.error(`donationEvents.${name} failed: ${err.message}`);
+    return false;
   }
 };
 
@@ -168,13 +170,24 @@ export const pickedUp = safely('pickedUp', async (donation) => {
   });
 });
 
-/** Best-before passed while AVAILABLE (used by the Feature 7 expiry job). */
+/**
+ * Best-before passed while AVAILABLE (called by the expiry job after the donation is EXPIRED).
+ * Tells the donor (in-app, live, email) and removes the food from nearby NGOs' feeds.
+ * Resolves false if the donor's notification could not be saved.
+ */
 export const expired = safely('expired', async (donation) => {
-  await notify(donation.donor, {
-    type: T.DONATION_EXPIRED,
-    title: 'Donation expired',
-    message: `"${summary(donation)}" expired before anyone claimed it.`,
-    data: { donationId: donation._id },
-  });
-  emitToUser(donation.donor, E.DONATION_EXPIRED, { id: String(donation._id) });
+  const saved = await notify(
+    donation.donor,
+    {
+      type: T.DONATION_EXPIRED,
+      title: 'Donation expired',
+      message: `Your donation of ${summary(donation)} expired before pickup.`,
+      data: { donationId: donation._id },
+    },
+    { email: true }
+  );
+  emitToUser(donation.donor, E.DONATION_EXPIRED, { id: String(donation._id), expiredAt: donation.expiredAt });
+  const ngos = await findNearbyNgoIds(donation);
+  for (const ngo of ngos) emitToUser(ngo.id, E.DONATION_REMOVED, { id: String(donation._id) });
+  if (saved === 0) throw new Error('donor notification was not saved');
 });

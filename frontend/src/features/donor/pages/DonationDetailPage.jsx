@@ -9,6 +9,7 @@ import PickupOtpPanel from '../components/PickupOtpPanel.jsx';
 import useDonorSocket from '../hooks/useDonorSocket.js';
 import RawRequestPanel from '../components/RawRequestPanel.jsx';
 import StatusBadge from '../../../components/shared/StatusBadge.jsx';
+import ExpiryCountdown from '../components/ExpiryCountdown.jsx';
 import { DONATION_STATUS, SOCKET_EVENTS } from '../../../constants/index.js';
 import { SAFETY_CHECKS } from '../donor.constants.js';
 import { formatDateTime } from '../utils/datetime.js';
@@ -32,7 +33,11 @@ export default function DonationDetailPage() {
   // Refresh this page when the NGO claims or picks up THIS donation.
   useDonorSocket({
     onEvent: (event, payload) => {
-      const relevant = [SOCKET_EVENTS.DONATION_CLAIMED, SOCKET_EVENTS.DONATION_PICKED_UP];
+      const relevant = [
+        SOCKET_EVENTS.DONATION_CLAIMED,
+        SOCKET_EVENTS.DONATION_PICKED_UP,
+        SOCKET_EVENTS.DONATION_EXPIRED,
+      ];
       if (relevant.includes(event) && payload?.id === id) setReloadKey((k) => k + 1);
     },
   });
@@ -66,6 +71,7 @@ export default function DonationDetailPage() {
           <div className="mt-2 flex items-center gap-3">
             <h1 className="text-2xl font-bold">Donation</h1>
             <StatusBadge status={d.status} />
+            {d.status === DONATION_STATUS.AVAILABLE && <ExpiryCountdown bestBefore={d.bestBefore} />}
             {canEdit && (
               <Link to={`/donor/donations/${d._id}/edit`} className="ml-auto rounded bg-blue-700 px-3 py-1.5 text-sm text-white">
                 Edit
@@ -112,6 +118,7 @@ export default function DonationDetailPage() {
             <Row label="Notes">{d.notes}</Row>
             {d.cancelReason && <Row label="Cancel reason">{d.cancelReason}</Row>}
             {d.cancelledAt && <Row label="Cancelled at">{formatDateTime(d.cancelledAt)}</Row>}
+            {d.expiredAt && <Row label="Expired at">{formatDateTime(d.expiredAt)}</Row>}
             <Row label="Posted">{formatDateTime(d.createdAt)}</Row>
           </dl>
 

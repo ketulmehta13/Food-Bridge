@@ -5,6 +5,7 @@ import ApiResult from '../components/ApiResult.jsx';
 import DevTokenNotice from '../components/DevTokenNotice.jsx';
 import RawRequestPanel from '../components/RawRequestPanel.jsx';
 import StatusBadge from '../../../components/shared/StatusBadge.jsx';
+import ExpiryCountdown from '../components/ExpiryCountdown.jsx';
 import { DONATION_STATUS } from '../../../constants/index.js';
 import { formatDateTime } from '../utils/datetime.js';
 
@@ -98,7 +99,12 @@ export default function MyDonationsPage() {
                 <td className="px-3 py-2">{formatDateTime(d.createdAt)}</td>
                 <td className="px-3 py-2">{d.items.map((i) => i.name).join(', ')}</td>
                 <td className="px-3 py-2">{d.totalServings}</td>
-                <td className="px-3 py-2">{formatDateTime(d.bestBefore)}</td>
+                <td className="px-3 py-2">
+                  {formatDateTime(d.bestBefore)}
+                  {d.status === DONATION_STATUS.AVAILABLE && (
+                    <div><ExpiryCountdown bestBefore={d.bestBefore} /></div>
+                  )}
+                </td>
                 <td className="px-3 py-2"><StatusBadge status={d.status} /></td>
                 <td className="px-3 py-2">
                   <Link to={`/donor/donations/${d._id}`} className="text-blue-700 hover:underline">View</Link>

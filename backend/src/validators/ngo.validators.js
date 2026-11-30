@@ -1,10 +1,14 @@
 import { z } from 'zod';
-import { trimmedString } from './common.validators.js';
+import { paginationFields, paginationQuery, trimmedString } from './common.validators.js';
+import { FOOD_TYPES, FOOD_CATEGORIES, DONATION_STATUS } from '../constants/index.js';
 
 // Zod schemas for /api/ngo/*. Owner: Ketul.
-//
+
+// ---------------------------------------------------------------------------
+// Profile
 // PATCH rules: a field that is left out is not changed. For optional fields,
 // sending null clears the stored value. Unknown fields are rejected (strict).
+// ---------------------------------------------------------------------------
 
 // Optional text field: a string to set it, null to clear it.
 const clearable = (max) => trimmedString(max).nullable().optional();
@@ -49,3 +53,57 @@ export const updateNgoProfileBody = z
       .optional(),
   })
   .refine((body) => Object.keys(body).length > 0, { message: 'Nothing to update' });
+
+// ---------------------------------------------------------------------------
+// Browse nearby donations
+// ---------------------------------------------------------------------------
+
+// A number from the query string. Empty "?lat=" is an error (it must not become 0).
+const queryNumber = (min, max) =>
+  z.string().trim().min(1, 'Required').pipe(z.coerce.number().min(min).max(max));
+
+/** Sort options for the nearby feed. */
+export const NEARBY_SORTS = Object.freeze(['distance', 'bestBefore', '-createdAt']);
+
+/**
+ * Query of GET /api/ngo/donations/nearby.
+ * lat/lng are optional (default: the NGO's saved location) but must be sent together.
+ * radiusKm defaults to the NGO's serviceRadiusKm. Unknown keys -> 400.
+ */
+export const nearbyDonationsQuery = z
+  .strictObject({
+    ...paginationFields,
+    lat: queryNumber(-90, 90).optional(),
+    lng: queryNumber(-180, 180).optional(),
+    radiusKm: queryNumber(1, 100).optional(),
+    foodType: z.enum(Object.values(FOOD_TYPES)).optional(),
+    category: z.enum(Object.values(FOOD_CATEGORIES)).optional(),
+    sort: z.enum(NEARBY_SORTS).default('distance'),
+  })
+  .refine((q) => (q.lat === undefined) === (q.lng === undefined), {
+    path: ['lat'],
+    message: 'Send both lat and lng, or neither',
+  });
+
+// ---------------------------------------------------------------------------
+// Claims
+// ---------------------------------------------------------------------------
+
+/** Body of POST /api/ngo/donations/:id/release. The reason is optional. */
+export const releaseClaimBody = z.strictObject({
+  reason: trimmedString(300, { min: 5 }).optional(),
+});
+
+/** Statuses a claimed donation can have (donor-cancelled claims keep claimedBy). */
+export const MY_CLAIM_STATUSES = Object.freeze([
+  DONATION_STATUS.CLAIMED,
+  DONATION_STATUS.PICKED_UP,
+  DONATION_STATUS.DISTRIBUTED,
+  DONATION_STATUS.CANCELLED,
+  DONATION_STATUS.EXPIRED,
+]);
+
+/** Query of GET /api/ngo/claims. Newest claim first. Unknown keys -> 400. */
+export const myClaimsQuery = paginationQuery.extend({
+  status: z.enum(MY_CLAIM_STATUSES).optional(),
+});

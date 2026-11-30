@@ -1,8 +1,12 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import * as ngoService from '../services/ngo.service.js';
+import * as ngoDonations from '../services/ngoDonations.service.js';
+import * as ngoClaims from '../services/ngoClaims.service.js';
 
 // Thin handlers for /api/ngo/*: read validated input, call one service, send the response.
+
+// ---- Profile ----
 
 export const getProfile = asyncHandler(async (req, res) => {
   const user = await ngoService.getProfile(req.user.id);
@@ -19,4 +23,33 @@ export const updateProfile = asyncHandler(async (req, res) => {
       ? 'Profile updated. Your NGO will be re-verified because the organisation details changed.'
       : 'Profile updated'
   );
+});
+
+// ---- Donations ----
+
+export const listNearbyDonations = asyncHandler(async (req, res) => {
+  const result = await ngoDonations.listNearbyDonations(req.user.id, req.query);
+  ApiResponse.send(res, 200, result, 'Nearby donations fetched');
+});
+
+export const getDonation = asyncHandler(async (req, res) => {
+  const result = await ngoDonations.getDonationForNgo(req.user.id, req.params.id);
+  ApiResponse.send(res, 200, result, 'Donation fetched');
+});
+
+// ---- Claims ----
+
+export const claimDonation = asyncHandler(async (req, res) => {
+  const result = await ngoClaims.claimDonation(req.user.id, req.params.id);
+  ApiResponse.send(res, 200, result, 'Donation claimed. Pickup details are now visible.');
+});
+
+export const releaseClaim = asyncHandler(async (req, res) => {
+  const result = await ngoClaims.releaseClaim(req.user.id, req.params.id, req.body?.reason);
+  ApiResponse.send(res, 200, result, 'Claim released. The donation is available to other NGOs again.');
+});
+
+export const listMyClaims = asyncHandler(async (req, res) => {
+  const result = await ngoClaims.listMyClaims(req.user.id, req.query);
+  ApiResponse.send(res, 200, result, 'Claims fetched');
 });

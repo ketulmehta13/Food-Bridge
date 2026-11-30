@@ -1,4 +1,4 @@
-import { VERIFICATION_STATUS } from '../../../constants/index.js';
+import { VERIFICATION_STATUS } from '@/constants/index.js';
 
 // Coloured banner explaining the NGO's verification status.
 const STATUS_BANNER = {

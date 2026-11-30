@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth, homePathFor } from '../AuthContext.jsx';
-import AuthCard from '../components/AuthCard.jsx';
-import FormAlert from '../components/FormAlert.jsx';
-import Input from '../../../components/ui/Input.jsx';
-import Button from '../../../components/ui/Button.jsx';
-import { getErrorMessage, getFieldErrors } from '../../../utils/apiError.js';
+import { useAuth, homePathFor } from '@/features/auth/AuthContext.jsx';
+import AuthCard from '@/features/auth/components/AuthCard.jsx';
+import FormAlert from '@/features/auth/components/FormAlert.jsx';
+import Input from '@/components/ui/Input.jsx';
+import Button from '@/components/ui/Button.jsx';
+import { getErrorMessage, getFieldErrors } from '@/utils/apiError.js';
 
 export default function Login() {
   const { user, loading, login } = useAuth();

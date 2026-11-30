@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import Input from '../ui/Input.jsx';
-import Button from '../ui/Button.jsx';
+import Input from '@/components/ui/Input.jsx';
+import Button from '@/components/ui/Button.jsx';
+import useGeolocation from '@/hooks/useGeolocation.js';
 
 /**
  * Latitude/longitude inputs with a "Use my current location" button.
@@ -14,35 +14,18 @@ export default function LocationField({
   hint = 'Used to show you food donations nearby.',
   required = false,
 }) {
-  const [locating, setLocating] = useState(false);
-  const [geoError, setGeoError] = useState('');
+  const { locate, locating, error: geoError } = useGeolocation();
 
-  // Ask the browser for the current position (the user must allow it).
-  const useMyLocation = () => {
-    setGeoError('');
-    if (!navigator.geolocation) {
-      setGeoError('Your browser does not support location. Please enter it manually.');
-      return;
-    }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        onChange({ lat: coords.latitude.toFixed(6), lng: coords.longitude.toFixed(6) });
-        setLocating(false);
-      },
-      () => {
-        setGeoError('Could not get your location. Please allow access or enter it manually.');
-        setLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
+  const useMyLocation = async () => {
+    const pos = await locate();
+    if (pos) onChange(pos);
   };
 
   const message = error || geoError;
 
   return (
     <div>
-      <div className="mb-1 flex items-center justify-between gap-2">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-medium text-gray-700">
           {label}
           {required && <span className="text-red-500"> *</span>}
@@ -52,7 +35,7 @@ export default function LocationField({
         </Button>
       </div>
       {hint && <p className="mb-2 text-xs text-gray-500">{hint}</p>}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <Input
           placeholder="Latitude"
           aria-label="Latitude"

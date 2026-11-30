@@ -30,9 +30,10 @@ export const setDevToken = (token) => {
 
 const request = (config) => {
   const headers = { 'X-Requested-With': 'XMLHttpRequest', ...config.headers };
-  const token = getDevToken();
   const extra = {};
-  if (token) {
+  // import.meta.env.DEV is a build-time constant: production builds drop this whole branch.
+  const token = import.meta.env.DEV ? getDevToken() : null;
+  if (import.meta.env.DEV && token) {
     headers.Authorization = `Bearer ${token}`;
     // A dev token cannot be refreshed: skip the shared /auth/refresh retry so the real
     // 401 message is shown instead of the refresh error.

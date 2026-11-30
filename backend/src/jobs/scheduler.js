@@ -1,16 +1,18 @@
 import cron from 'node-cron';
 import { env } from '../config/env.js';
 
-// Tiny job scheduler on top of node-cron. Shared by donor and NGO jobs.
-// - Never starts under NODE_ENV=test or ENABLE_JOBS=false.
-// - Overlap guard: a run is skipped while the previous run of the same job is still going.
-// - Every error is caught and logged: a job can never crash the server.
-//
-// @example
-// // jobs/index.js
-// import { registerJob } from './scheduler.js';
-// import { runDetectNoShows } from '../services/noShow.service.js';
-// registerJob({ name: 'detectNoShows', schedule: '*/5 * * * *', task: () => runDetectNoShows() });
+/**
+ * Tiny job scheduler on top of node-cron. Shared by donor and NGO jobs.
+ * - Never starts under NODE_ENV=test or ENABLE_JOBS=false.
+ * - Overlap guard: a run is skipped while the previous run of the same job is still going.
+ * - Every error is caught and logged: a job can never crash the server.
+ *
+ * @example
+ * // jobs/index.js
+ * import { registerJob } from './scheduler.js';
+ * import { runDetectNoShows } from '../services/noShow.service.js';
+ * registerJob({ name: 'detectNoShows', schedule: '*\/5 * * * *', task: () => runDetectNoShows() });
+ */
 
 const jobs = new Map(); // name -> { name, schedule, task, running }
 let handles = [];
@@ -50,7 +52,7 @@ export const runJobNow = async (name) => {
   try {
     const result = await job.task();
     const durationMs = Date.now() - started;
-    console.log(`[job] ${name} done in ${durationMs}ms ${JSON.stringify(result ?? {})}`);
+    console.info(`[job] ${name} done in ${durationMs}ms ${JSON.stringify(result ?? {})}`);
     return { result, durationMs };
   } catch (err) {
     console.error(`[job] ${name} failed after ${Date.now() - started}ms: ${err.message}`);
@@ -73,7 +75,7 @@ export const startJobs = ({ nodeEnv = env.NODE_ENV, enabled = env.ENABLE_JOBS } 
     return { name, stop: () => task.stop() };
   });
   if (handles.length) {
-    console.log(`[jobs] started: ${listJobs().map((j) => `${j.name} (${j.schedule})`).join(', ')}`);
+    console.info(`[jobs] started: ${listJobs().map((j) => `${j.name} (${j.schedule})`).join(', ')}`);
   }
   return handles;
 };

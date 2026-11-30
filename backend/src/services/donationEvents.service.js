@@ -191,3 +191,14 @@ export const expired = safely('expired', async (donation) => {
   for (const ngo of ngos) emitToUser(ngo.id, E.DONATION_REMOVED, { id: String(donation._id) });
   if (saved === 0) throw new Error('donor notification was not saved');
 });
+
+/** The NGO confirmed distribution (call after the distribute transaction commits). Tell the donor. */
+export const distributed = safely('distributed', async (donation) => {
+  const saved = await notify(donation.donor, {
+    type: T.DONATION_DISTRIBUTED,
+    title: 'Your food reached people',
+    message: `Your food reached people — ${donation.totalServings ?? 0} meals saved.`,
+    data: { donationId: donation._id },
+  });
+  if (saved === 0) throw new Error('donor notification was not saved');
+});

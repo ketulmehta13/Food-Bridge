@@ -13,7 +13,9 @@
     "dev:claim": "node scripts/devClaim.js",
     "dev:pickup": "node scripts/devPickup.js",
     "dev:listen": "node scripts/devListen.js",
-    "dev:expire": "node scripts/devExpire.js"
+    "dev:expire": "node scripts/devExpire.js",
+    "dev:distribute": "node scripts/devDistribute.js",
+    "dev:rebuild-impact": "node scripts/devRebuildImpact.js"
   },
   "engines": {
     "node": ">=20"

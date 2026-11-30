@@ -127,6 +127,8 @@ const donationSchema = new mongoose.Schema(
     cancelReason: { type: String, trim: true, maxlength: 500 },
     cancelledAt: Date,
     expiredAt: Date,
+    // Set once by recordImpact() so a donation is counted in impact stats exactly once.
+    impactRecordedAt: Date,
   },
   { timestamps: true }
 );

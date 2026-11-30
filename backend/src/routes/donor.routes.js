@@ -9,7 +9,7 @@ import {
 } from '../middlewares/donorLimits.middleware.js';
 import { donationPhotosUpload } from '../middlewares/upload.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
-import { idParam, emptyBody } from '../validators/common.validators.js';
+import { idParam, emptyBody, emptyQuery } from '../validators/common.validators.js';
 import {
   createDonationBody,
   listMyDonationsQuery,
@@ -26,6 +26,9 @@ const router = Router();
 // Every /api/donor route requires a logged-in, active DONOR user (re-checked against the DB),
 // and state-changing requests must carry the CSRF header.
 router.use(protect, requireUserType(USER_TYPES.DONOR), loadCurrentUser, csrfGuard);
+
+// ---- Dashboard ----
+router.get('/summary', validate({ query: emptyQuery }), donor.getSummary);
 
 // ---- Donations ----
 router.post(

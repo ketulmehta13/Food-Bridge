@@ -23,8 +23,8 @@ const CLAIMER_VISIBLE = new Set([
   DONATION_STATUS.DISTRIBUTED,
 ]);
 
-/** Fields returned by the "my donations" list (summary only). */
-const LIST_FIELDS = {
+/** Fields returned by the "my donations" list (summary only). Shared with the donor summary. */
+export const LIST_FIELDS = {
   items: 1,
   totalServings: 1,
   estimatedWeightKg: 1,
@@ -39,6 +39,12 @@ const LIST_FIELDS = {
 };
 
 const timelineError = (field, message) => ({ location: 'body', field, message });
+
+/** A list row (lean, LIST_FIELDS): replace the photos slice with a public coverPhoto. */
+export const toListItem = ({ photos, ...rest }) => ({
+  ...rest,
+  coverPhoto: photos?.[0] ? toPublicPhoto(photos[0]) : null,
+});
 
 // Whitelisted copies of validated nested input (never spread client objects into the DB).
 // Exported for donor.edit.service.js.
@@ -159,11 +165,7 @@ export const listMyDonations = async (donorId, { page, limit, status, sort }) =>
     select: LIST_FIELDS,
   });
 
-  const items = result.items.map(({ photos, ...rest }) => ({
-    ...rest,
-    coverPhoto: photos?.[0] ? toPublicPhoto(photos[0]) : null,
-  }));
-  return { items, pagination: result.pagination };
+  return { items: result.items.map(toListItem), pagination: result.pagination };
 };
 
 /**

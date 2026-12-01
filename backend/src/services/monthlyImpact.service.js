@@ -16,7 +16,9 @@ import { IMPACT_SCOPES as SCOPE, NOTIFICATION_TYPES, ROLES, USER_TYPES } from '.
 //     stale RUNNING month (older than 1 hour) can be taken over.
 //   - MonthlyDigest (unique month + user + kind) is written BEFORE anything is sent, so a re-run
 //     only reaches people who were not reached yet. Nobody is ever told twice.
-// In-app digests go to every ACTIVE contributor; emails only to confirmed (emailVerifiedAt) addresses.
+// Monthly impact digests (in-app + email) go ONLY to active contributors with a confirmed email
+// (emailVerifiedAt, task 15); unconfirmed accounts get no digest at all. Top-3 thank-yous are
+// in-app only and go to every active top performer.
 
 const STALE_RUN_MS = 60 * 60 * 1000;
 const BATCH_SIZE = 50;
@@ -184,7 +186,17 @@ export const runMonthlyLeaderboard = async ({ now = new Date(), month } = {}) =>
   }
 
   const started = Date.now();
-  const stats = { month: target, topNotified: 0, digestsSent: 0, emailsSent: 0, emailsFailed: 0, skippedAlreadySent: 0, adminsNotified: 0, durationMs: 0 };
+  const stats = {
+    month: target,
+    topNotified: 0,
+    digestsSent: 0,
+    emailsSent: 0,
+    emailsFailed: 0,
+    skippedAlreadySent: 0,
+    skippedUnverified: 0,
+    adminsNotified: 0,
+    durationMs: 0,
+  };
   const label = monthLabel(target);
 
   try {
@@ -209,7 +221,7 @@ export const runMonthlyLeaderboard = async ({ now = new Date(), month } = {}) =>
       }
     }
 
-    // 2) Everyone who saved food this month: in-app digest (+ email to confirmed addresses).
+    // 2) Everyone who saved food this month, is active and has a confirmed email: in-app digest + email.
     const cursor = ImpactStat.find({ scope: SCOPE.USER, month: target, mealsSaved: { $gt: 0 } })
       .select('refId userType mealsSaved kgSaved co2AvoidedKg')
       .sort({ mealsSaved: -1, refId: 1 })
@@ -232,7 +244,17 @@ export const runMonthlyLeaderboard = async ({ now = new Date(), month } = {}) =>
 
       // One person at a time per worker (at most EMAIL_CONCURRENCY in flight):
       // claim ("already sent?") -> in-app digest -> email to a confirmed address.
-      const people = batch.map((stat) => ({ stat, user: usersById.get(stat.refId) })).filter((p) => p.user); // suspended / gone: nothing
+      // Suspended / gone: nothing. Unconfirmed email: nothing either (strict rule), but counted.
+      const people = [];
+      for (const stat of batch) {
+        const user = usersById.get(stat.refId);
+        if (!user) continue;
+        if (!user.emailVerifiedAt) {
+          stats.skippedUnverified += 1;
+          continue;
+        }
+        people.push({ stat, user });
+      }
       batch = [];
       await withConcurrency(people, EMAIL_CONCURRENCY, async ({ stat, user }) => {
         if (!(await claimDigest(target, user._id, KIND.MONTHLY_IMPACT))) {
@@ -246,7 +268,7 @@ export const runMonthlyLeaderboard = async ({ now = new Date(), month } = {}) =>
           message: `${fmt(stat.mealsSaved)} meals and ${fmt(stat.kgSaved, 2)} kg of food saved, about ${fmt(stat.co2AvoidedKg, 2)} kg CO2 avoided.${rank ? ` You were #${rank} this month.` : ''} Thank you!`,
         });
         stats.digestsSent += 1;
-        if (!mail.enabled || !user.emailVerifiedAt || !user.email) return;
+        if (!mail.enabled || !user.email) return;
 
         const allTime = allTimeById.get(stat.refId) ?? stat;
         const message = { to: user.email, ...buildDigestEmail({ user, month: target, stat, allTime, rank }) };

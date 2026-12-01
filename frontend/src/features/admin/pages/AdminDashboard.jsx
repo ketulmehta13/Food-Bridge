@@ -69,6 +69,7 @@ function MonthlyRunCard({ run }) {
                 ['Emails sent', run.stats.emailsSent],
                 ['Emails failed', run.stats.emailsFailed],
                 ['Skipped (already sent)', run.stats.skippedAlreadySent],
+                ['Skipped (email not confirmed)', run.stats.skippedUnverified],
                 ['Admins notified', run.stats.adminsNotified],
               ].map(([term, value]) => (
                 <div key={term} className="flex justify-between gap-2 border-b border-gray-100 py-1">

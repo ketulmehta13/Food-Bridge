@@ -107,12 +107,13 @@ describe('monthly leaderboard + impact digests', () => {
   });
 
   // ---------------- a full run ----------------
-  it('a full run: top 3 per type, digests for active contributors, emails to confirmed addresses, admin summary', async () => {
+  it('a full run: top 3 per type, digests only for active + email-confirmed contributors, admin summary', async () => {
     const stats = await runMonthlyLeaderboard({ now: NOW });
     assert.equal(stats.month, MONTH);
     assert.equal(stats.topNotified, 6);
-    assert.equal(stats.digestsSent, 8, 'd1 d2 household d4 n1 n2 n3 unverified');
-    assert.equal(stats.emailsSent, 7, 'everyone but the unverified donor');
+    assert.equal(stats.digestsSent, 7, 'd1 d2 household d4 n1 n2 n3 (not the unverified donor)');
+    assert.equal(stats.emailsSent, 7);
+    assert.equal(stats.skippedUnverified, 1);
     assert.equal(stats.emailsFailed, 0);
     assert.equal(stats.adminsNotified, 2);
     assert.equal(stats.skippedAlreadySent, 0);
@@ -126,7 +127,7 @@ describe('monthly leaderboard + impact digests', () => {
     assert.equal(top.message, 'You were #3 donor on FoodBridge in November 2026 — 60 meals saved. Thank you!');
     assert.match((await monthly(u.d4._id))[0].message, /You were #4 this month/);
 
-    assert.equal((await monthly(u.unverified._id)).length, 1, 'unverified: in-app digest only');
+    assert.equal((await monthly(u.unverified._id)).length, 0, 'unverified email: no digest at all (strict rule)');
     assert.ok(!sent.some((m) => m.to === u.unverified.email), 'unverified: no email');
     assert.equal((await monthly(u.suspended._id)).length, 0, 'suspended: nothing');
     assert.ok(!sent.some((m) => m.to === u.suspended.email));
@@ -142,7 +143,7 @@ describe('monthly leaderboard + impact digests', () => {
 
     const run = await MonthlyImpactRun.findOne({ month: MONTH }).lean();
     assert.equal(run.status, 'DONE');
-    assert.equal(run.stats.digestsSent, 8);
+    assert.equal(run.stats.digestsSent, 7);
     assert.ok(run.finishedAt);
   });
 
@@ -185,7 +186,7 @@ describe('monthly leaderboard + impact digests', () => {
     assert.equal((await runMonthlyLeaderboard({ now: NOW })).skipped, true);
     await MonthlyImpactRun.updateOne({ month: MONTH }, { startedAt: new Date(Date.now() - 2 * 60 * 60 * 1000) });
     const stats = await runMonthlyLeaderboard({ now: NOW });
-    assert.equal(stats.digestsSent, 8);
+    assert.equal(stats.digestsSent, 7);
     assert.equal((await MonthlyImpactRun.findOne({ month: MONTH }).lean()).attempts, 2);
   });
 
@@ -196,16 +197,16 @@ describe('monthly leaderboard + impact digests', () => {
     assert.equal(failed.status, 'FAILED');
     assert.equal(failed.error, 'process crashed');
     const reachedFirst = await MonthlyDigest.countDocuments({ month: MONTH, kind: 'MONTHLY_IMPACT' });
-    assert.ok(reachedFirst >= 3 && reachedFirst < 8, `reached before the crash: ${reachedFirst}`);
+    assert.ok(reachedFirst >= 3 && reachedFirst < 7, `reached before the crash: ${reachedFirst}`);
     const firstEmails = sent.map((m) => m.to);
 
     useMailer();
     const stats = await runMonthlyLeaderboard({ now: NOW });
-    assert.equal(stats.digestsSent, 8 - reachedFirst, 'only the people not reached before');
+    assert.equal(stats.digestsSent, 7 - reachedFirst, 'only the people not reached before');
     assert.equal(stats.skippedAlreadySent, reachedFirst + 6, 'digests already sent + the 6 top-performer notices');
     const allEmails = [...firstEmails, ...sent.map((m) => m.to)];
     assert.equal(new Set(allEmails).size, allEmails.length, 'nobody emailed twice');
-    for (const key of ['d1', 'd2', 'household', 'd4', 'n1', 'n2', 'n3', 'unverified']) {
+    for (const key of ['d1', 'd2', 'household', 'd4', 'n1', 'n2', 'n3']) {
       const digests = (await monthly(u[key]._id)).filter((n) => n.title.startsWith('Your impact'));
       assert.equal(digests.length, 1, `${key}: exactly one digest`);
     }
@@ -217,13 +218,13 @@ describe('monthly leaderboard + impact digests', () => {
     const stats = await runMonthlyLeaderboard({ now: NOW });
     assert.equal(stats.emailsSent, 6);
     assert.equal(stats.emailsFailed, 1);
-    assert.equal(stats.digestsSent, 8);
+    assert.equal(stats.digestsSent, 7);
   });
 
   it('SMTP disabled: in-app notifications only, emailsSent 0', async () => {
     useMailer({ enabled: false });
     const stats = await runMonthlyLeaderboard({ now: NOW });
-    assert.equal(stats.digestsSent, 8);
+    assert.equal(stats.digestsSent, 7);
     assert.equal(stats.emailsSent, 0);
     assert.equal(sent.length, 0);
   });
@@ -254,7 +255,7 @@ describe('monthly leaderboard + impact digests', () => {
     const run = res.body.data.lastMonthlyRun;
     assert.equal(run.month, MONTH);
     assert.equal(run.status, 'DONE');
-    assert.equal(run.stats.digestsSent, 8);
+    assert.equal(run.stats.digestsSent, 7);
     assert.equal((await request(app).get('/api/admin/overview').set(authHeaders(u.d1))).status, 403);
     assert.equal((await request(app).get('/api/admin/overview')).status, 401);
   });

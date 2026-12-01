@@ -45,7 +45,8 @@ const claimFooter = (d) => {
     case S.CANCELLED:
       return (
         <span className="text-red-700">
-          Cancelled by donor{d.cancelReason ? `: "${d.cancelReason}"` : ''}
+          {d.cancelledBy === 'FOODBRIDGE' ? 'Cancelled by FoodBridge' : 'Cancelled by donor'}
+          {d.cancelReason ? `: "${d.cancelReason}"` : ''}
         </span>
       );
     default:

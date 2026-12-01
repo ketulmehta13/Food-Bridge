@@ -10,11 +10,15 @@ import Alert from '@/components/ui/Alert.jsx';
 import EmptyState from '@/components/ui/EmptyState.jsx';
 import PickupOtpForm from '@/features/ngo/components/PickupOtpForm.jsx';
 import DistributionPanel from '@/features/ngo/components/DistributionPanel.jsx';
+import ReportButton from '@/components/shared/ReportButton.jsx';
 import { useSocketEvent } from '@/components/shared/SocketProvider.jsx';
 import useAsync from '@/hooks/useAsync.js';
 import { DONATION_STATUS, VERIFICATION_STATUS, SOCKET_EVENTS } from '@/constants/index.js';
 import { getErrorMessage } from '@/utils/apiError.js';
 import { label, formatDateTime, formatWindow, timeLeft, formatKm } from '@/utils/format.js';
+
+// A claimed donation can be reported once this NGO has it (claimed, picked up or distributed).
+const REPORTABLE = [DONATION_STATUS.CLAIMED, DONATION_STATUS.PICKED_UP, DONATION_STATUS.DISTRIBUTED];
 
 const SAFETY_CHECKS = [
   ['preparedHygienically', 'Prepared hygienically'],
@@ -126,6 +130,8 @@ export default function NgoDonationDetail() {
   const isMine = donation.claimedByMe;
   const canClaim = !isMine && donation.status === DONATION_STATUS.AVAILABLE;
   const canRelease = isMine && donation.status === DONATION_STATUS.CLAIMED;
+  // Report the food of a donation this NGO claimed (Jay's shared ReportButton; the server re-checks).
+  const canReport = isMine && REPORTABLE.includes(donation.status);
   const fullAddress = isMine
     ? [donation.address?.line1, donation.address?.city, donation.address?.state, donation.address?.pincode]
         .filter(Boolean)
@@ -166,6 +172,14 @@ export default function NgoDonationDetail() {
           <p className="text-sm text-gray-600">
             {[donation.address?.city, donation.address?.state].filter(Boolean).join(', ')}
           </p>
+          {canReport && (
+            <ReportButton
+              targetType="DONATION"
+              donationId={donation._id}
+              label="Report this food"
+              className="mt-2 px-3 py-1.5 text-xs"
+            />
+          )}
         </div>
       </div>
 
@@ -402,7 +416,9 @@ function ClaimPanel({
     [S.DISTRIBUTED]: { tone: 'success', text: `Distributed on ${formatDateTime(donation.distributedAt)}. Thank you!` },
     [S.CANCELLED]: {
       tone: 'error',
-      text: `The donor cancelled this donation${donation.cancelReason ? `: "${donation.cancelReason}"` : '.'}`,
+      text: `${donation.cancelledBy === 'FOODBRIDGE' ? 'Cancelled by FoodBridge' : 'The donor cancelled this donation'}${
+        donation.cancelReason ? `: "${donation.cancelReason}"` : '.'
+      }`,
     },
     [S.EXPIRED]: { tone: 'warning', text: 'This donation expired before pickup.' },
   };

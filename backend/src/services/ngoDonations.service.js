@@ -127,6 +127,15 @@ export const listNearbyDonations = async (ngoId, query) => {
 };
 
 /**
+ * Who cancelled a donation, as shown to the NGO: 'FOODBRIDGE' (an admin removed it) or 'DONOR'.
+ * null when it is not cancelled. Never the admin's identity.
+ */
+export const cancelledBy = (donation) => {
+  if (donation.status !== DONATION_STATUS.CANCELLED) return null;
+  return donation.cancelledByAdmin ? 'FOODBRIDGE' : 'DONOR';
+};
+
+/**
  * One donation as seen by an NGO.
  * - Still claimable: public details (city + distance, no exact address/phone).
  * - Claimed by THIS NGO (any later status): also the exact address, location and phone.
@@ -141,7 +150,8 @@ export const getDonationForNgo = async (ngoId, donationId) => {
 
   const [ngo, donation] = await Promise.all([
     loadNgo(ngoId),
-    Donation.findById(donationId).populate('donor', 'name donorProfile').lean(),
+    // +cancelledByAdmin only to tell WHO cancelled (FoodBridge or the donor); the admin's id never leaves.
+    Donation.findById(donationId).select('+cancelledByAdmin').populate('donor', 'name donorProfile').lean(),
   ]);
   if (!donation) throw ApiError.notFound('Donation not found');
 
@@ -191,6 +201,7 @@ export const getDonationForNgo = async (ngoId, donationId) => {
     view.distributedAt = donation.distributedAt ?? null;
     view.cancelledAt = donation.cancelledAt ?? null;
     view.cancelReason = donation.cancelReason ?? null;
+    view.cancelledBy = cancelledBy(donation);
     view.beneficiariesCount = donation.beneficiariesCount ?? null;
     view.distributionNote = donation.distributionNote ?? null;
     view.distributionPhoto = donation.distributionPhoto?.url ? { url: donation.distributionPhoto.url } : null;

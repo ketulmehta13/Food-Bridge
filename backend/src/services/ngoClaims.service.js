@@ -3,7 +3,7 @@ import { Donation, toPublicPhoto } from '../models/Donation.js';
 import { ApiError } from '../utils/ApiError.js';
 import { paginate } from '../utils/queryBuilder.js';
 import { transitionDonation, logClaimAction } from './donationStatus.service.js';
-import { getDonationForNgo } from './ngoDonations.service.js';
+import { getDonationForNgo, cancelledBy } from './ngoDonations.service.js';
 import { verifyPickupOtp } from './pickupOtp.service.js';
 import * as donationEvents from './donationEvents.service.js';
 import { DONATION_STATUS, CLAIM_ACTIONS, NGO_LIMITS } from '../constants/index.js';
@@ -32,6 +32,7 @@ const CLAIM_LIST_FIELDS = {
   distributedAt: 1,
   cancelledAt: 1,
   cancelReason: 1,
+  cancelledByAdmin: 1, // only turned into cancelledBy below; the id is never returned
   otpGeneratedAt: 1,
   beneficiariesCount: 1,
   photos: { $slice: 1 },
@@ -180,8 +181,9 @@ export const listMyClaims = async (ngoId, { page, limit, status }) => {
     ]),
   ]);
 
-  const items = result.items.map(({ photos, donor, otpGeneratedAt, ...rest }) => ({
+  const items = result.items.map(({ photos, donor, otpGeneratedAt, cancelledByAdmin, ...rest }) => ({
     ...rest,
+    cancelledBy: cancelledBy({ status: rest.status, cancelledByAdmin }),
     coverPhoto: photos?.[0] ? toPublicPhoto(photos[0]) : null,
     donorName: donor?.donorProfile?.businessName || donor?.name || 'Donor',
     pickupOtpReady: rest.status === S.CLAIMED && Boolean(otpGeneratedAt),

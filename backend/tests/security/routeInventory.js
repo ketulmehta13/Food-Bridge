@@ -1,5 +1,5 @@
-// Walks the real Express routers and lists every route under /api/donor, /api/notifications
-// and /api/impact with its full middleware chain. Used by the security tests (and the audit
+// Walks the real Express routers and lists every route under /api/donor, /api/notifications,
+// /api/impact, /api/admin and /api/reports with its full middleware chain. Used by the security tests (and the audit
 // table), so a new route is covered automatically.
 import apiRouter from '../../src/routes/index.js';
 import { protect, requireVerified } from '../../src/middlewares/auth.middleware.js';
@@ -15,7 +15,13 @@ import {
 import { publicImpactLimiter } from '../../src/middlewares/impactLimits.middleware.js';
 import { loadMyEditableDonation } from '../../src/controllers/donor.controller.js';
 
-export const AUDITED_MOUNTS = ['/donor', '/notifications', '/impact'];
+export const AUDITED_MOUNTS = ['/donor', '/notifications', '/impact', '/admin', '/reports'];
+
+/** Router-level middleware of every router mounted at a path (several routers may share one). */
+export const routerChains = (rawPath) =>
+  apiRouter.stack
+    .filter((mount) => !mount.route && mount.rawPath === rawPath)
+    .map((mount) => mount.handle.stack.filter((l) => !l.route).map((l) => classify(l.handle)));
 
 const KNOWN = new Map([
   [protect, 'protect'],

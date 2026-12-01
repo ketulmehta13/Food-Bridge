@@ -1,7 +1,7 @@
 import '../helpers/env.js';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { collectRoutes, isWrite, isPublic } from './routeInventory.js';
+import { collectRoutes, isWrite, isPublic, routerChains } from './routeInventory.js';
 
 // Guards future changes: fails if any audited route loses a required middleware.
 // The inventory walks the real routers, so new routes are checked automatically.
@@ -80,5 +80,31 @@ describe('route security guards', () => {
       assert.ok(has(r, 'validate'), `${name(r)} is public without validate`);
       assert.equal(r.method, 'GET', `${name(r)}: public routes must be read-only`);
     }
+  });
+});
+
+// Step 0: admin and report routers. Checked at router level, so it holds even before any
+// endpoint exists, and every endpoint added later inherits it.
+describe('admin and report routers', () => {
+  it('every router at /api/admin starts with adminOnly: protect -> authorize -> loadCurrentUser -> csrfGuard', () => {
+    const chains = routerChains('/admin');
+    assert.equal(chains.length, 3, 'admin.users, admin.reports and admin.donations routers');
+    for (const chain of chains) {
+      assert.deepEqual(chain.slice(0, 4), ['protect', 'authorize', 'loadCurrentUser', 'csrfGuard']);
+    }
+  });
+
+  it('every /api/admin route is admin-only', () => {
+    for (const r of ROUTES.filter((x) => x.path.startsWith('/api/admin'))) {
+      for (const mw of ['protect', 'authorize', 'loadCurrentUser', 'csrfGuard']) {
+        assert.ok(has(r, mw), `${name(r)} is missing ${mw}`);
+      }
+    }
+  });
+
+  it('the /api/reports router: protect -> loadCurrentUser -> csrfGuard', () => {
+    const chains = routerChains('/reports');
+    assert.equal(chains.length, 1);
+    assert.deepEqual(chains[0].slice(0, 3), ['protect', 'loadCurrentUser', 'csrfGuard']);
   });
 });

@@ -7,6 +7,10 @@ import ngoRoutes from './ngo.routes.js';
 import donorRoutes from './donor.routes.js';
 import notificationRoutes from './notification.routes.js';
 import impactRoutes from './impact.routes.js';
+import adminUsersRoutes from './admin.users.routes.js';
+import adminReportsRoutes from './admin.reports.routes.js';
+import adminDonationsRoutes from './admin.donations.routes.js';
+import reportRoutes from './report.routes.js';
 
 const router = Router();
 
@@ -34,8 +38,11 @@ router.use('/ngo', ngoRoutes); //     -> /api/ngo/*    (Ketul)
 router.use('/donor', donorRoutes); // -> /api/donor/*  (Jay)
 router.use('/notifications', notificationRoutes); // -> /api/notifications/* (shared)
 router.use('/impact', impactRoutes); // -> /api/impact/* (public + /me)
+// Admin: three routers share /api/admin; each file has its own owner (no shared file to edit).
+router.use('/admin', adminUsersRoutes); //     verifications, users     (Ketul)
+router.use('/admin', adminReportsRoutes); //   reports review queue      (Jay)
+router.use('/admin', adminDonationsRoutes); // dashboard, donations, analytics (Jay)
+router.use('/reports', reportRoutes); // -> /api/reports/* (Jay)
 
-// Still to be mounted when built:
-// router.use('/admin', adminRoutes); // -> /api/admin/*
 
 export default router;

@@ -89,13 +89,15 @@ Each feature lives in its own files. Add code inside **your** feature's files on
 | NGO     | Ketul | `routes/ngo.routes.js` → `/api/ngo/*`, `ngo.*` controllers/services/validators | `features/ngo/` (pages go in `NgoRoutes.jsx`) → `/ngo/*` |
 | Donor   | Jay   | `routes/donor.routes.js` → `/api/donor/*`, `donor.*` controllers/services/validators | `features/donor/` (pages go in `DonorRoutes.jsx`) → `/donor/*` |
 
-Shared files have a single owner. Ask them (or open a small separate PR) before changing:
+Shared files have a single owner. Ask them (or open a small separate PR) before changing. The full map and task split are in *FoodBridge – Remaining Work and Conflict-Free Split* (1 Dec 2026):
 
 | Shared file(s) | Owner |
 | -------------- | ----- |
 | `models/User.js`, auth (`/api/auth`, `/api/users`), Login/Register pages | Ketul |
 | `models/Donation.js` | Jay |
-| `routes/index.js`, `App.jsx`, `constants/`, `components/ui/`, `layouts/`, `index.css` | Agree first, merge early |
+| Admin: `AuditLog`, `auditLog.service.js`, `admin.middleware.js` (`adminOnly`), `admin.users.*`, `features/admin/{verifications,users}`, `AdminRoutes.jsx`, `AdminLayout.jsx` | Ketul |
+| Admin: `admin.reports.*`, `admin.donations.*`, `report.*`, `features/admin/{pages,reports,donations,analytics}`, `pages/Home.jsx` + `pages/home/*` | Jay |
+| **Frozen after Step 0** (1 Dec 2026): both `constants/index.js`, both `package.json` + lock, `routes/index.js`, `jobs/index.js`, `App.jsx`, `.env.example`, `AdminRoutes.jsx` | Tiny agreed PR only |
 
 Rules of thumb:
 

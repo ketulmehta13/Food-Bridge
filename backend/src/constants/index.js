@@ -72,6 +72,7 @@ export const CLAIM_ACTIONS = Object.freeze({
   PICKED_UP: 'PICKED_UP',
   DISTRIBUTED: 'DISTRIBUTED',
   CANCELLED_BY_DONOR: 'CANCELLED_BY_DONOR',
+  CANCELLED_BY_ADMIN: 'CANCELLED_BY_ADMIN',
 });
 
 // Business limits for donations. The server enforces all of these.
@@ -96,6 +97,12 @@ export const NOTIFICATION_TYPES = Object.freeze({
   DONATION_RELEASED: 'DONATION_RELEASED', // claim given back by the NGO or ended by a no-show
   VERIFICATION_UPDATED: 'VERIFICATION_UPDATED',
   GENERAL: 'GENERAL',
+  ACCOUNT_SUSPENDED: 'ACCOUNT_SUSPENDED',
+  ACCOUNT_RESTORED: 'ACCOUNT_RESTORED',
+  REPORT_NEW: 'REPORT_NEW',
+  REPORT_UPDATED: 'REPORT_UPDATED',
+  PICKUP_REMINDER: 'PICKUP_REMINDER',
+  MONTHLY_IMPACT: 'MONTHLY_IMPACT',
 });
 
 // Socket.io event names (server -> client only).
@@ -109,6 +116,9 @@ export const SOCKET_EVENTS = Object.freeze({
   DONATION_DISTRIBUTED: 'donation:distributed',
   DONATION_RELEASED: 'donation:released',
   NOTIFICATION_NEW: 'notification:new',
+  VERIFICATION_UPDATED: 'verification:updated',
+  REPORT_NEW: 'report:new',
+  DONATION_EXPIRING_SOON: 'donation:expiringSoon',
 });
 
 // Business limits for NGOs. The server enforces all of these.
@@ -116,6 +126,7 @@ export const NGO_LIMITS = Object.freeze({
   MAX_ACTIVE_CLAIMS: 5, // CLAIMED (not yet picked up) donations one NGO may hold at a time
   MAX_DOCUMENTS: 5, // verification documents per NGO
   MAX_DOCUMENT_MB: 10,
+  MAX_STRIKES: 3, // no-shows before an NGO is suspended automatically
   NO_SHOW_GRACE_MINUTES: 30, // after the pickup window ends, wait this long before releasing a claim
 });
 
@@ -149,4 +160,38 @@ export const IMPACT_SCOPES = Object.freeze({
 // to recompute stored totals with a new value.
 export const IMPACT_FACTORS = Object.freeze({
   CO2_KG_PER_KG_FOOD: 2.5,
+});
+
+// ---- Reports, moderation and audit (Step 0 shared foundation) ----
+
+export const REPORT_STATUS = Object.freeze({
+  OPEN: 'OPEN',
+  IN_REVIEW: 'IN_REVIEW',
+  RESOLVED: 'RESOLVED',
+  DISMISSED: 'DISMISSED',
+});
+
+export const REPORT_TARGET_TYPES = Object.freeze({
+  DONATION: 'DONATION',
+  USER: 'USER',
+});
+
+export const REPORT_REASONS = Object.freeze({
+  SPOILED_FOOD: 'SPOILED_FOOD',
+  UNSAFE_FOOD: 'UNSAFE_FOOD',
+  FAKE_POST: 'FAKE_POST',
+  NO_SHOW: 'NO_SHOW',
+  MISBEHAVIOUR: 'MISBEHAVIOUR',
+  OTHER: 'OTHER',
+});
+
+// Admin actions written to the audit log.
+export const AUDIT_ACTIONS = Object.freeze({
+  NGO_VERIFIED: 'NGO_VERIFIED',
+  NGO_REJECTED: 'NGO_REJECTED',
+  USER_SUSPENDED: 'USER_SUSPENDED',
+  USER_RESTORED: 'USER_RESTORED',
+  REPORT_RESOLVED: 'REPORT_RESOLVED',
+  REPORT_DISMISSED: 'REPORT_DISMISSED',
+  DONATION_CANCELLED_BY_ADMIN: 'DONATION_CANCELLED_BY_ADMIN',
 });

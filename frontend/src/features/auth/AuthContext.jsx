@@ -83,7 +83,7 @@ export function useAuth() {
 // Where each kind of user lands after logging in.
 export const homePathFor = (user) => {
   if (!user) return '/';
-  if (user.role === ROLES.ADMIN) return '/'; // TODO: '/admin' once the admin feature exists
+  if (user.role === ROLES.ADMIN) return '/admin';
   if (user.userType === USER_TYPES.NGO) return '/ngo';
   if (user.userType === USER_TYPES.DONOR) return '/donor';
   return '/';

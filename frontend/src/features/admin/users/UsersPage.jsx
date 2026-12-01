@@ -165,6 +165,11 @@ function UserRow({ user, onChanged }) {
                 {label(user.verificationStatus)}
               </span>
             )}
+            {user.strikes > 0 && (
+              <span className="ml-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+                {user.strikes} no-show strike{user.strikes === 1 ? '' : 's'}
+              </span>
+            )}
           </p>
           <p className="mt-0.5 truncate text-sm text-gray-600">
             {org ? `${user.name} · ` : ''}

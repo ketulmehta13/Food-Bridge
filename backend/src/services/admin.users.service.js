@@ -150,6 +150,8 @@ const LIST_FIELDS = {
   suspendedAt: 1,
   suspensionReason: 1,
   suspendedBy: 1,
+  strikes: 1,
+  lastStrikeAt: 1,
   lastLoginAt: 1,
   createdAt: 1,
   'ngoProfile.orgName': 1,
@@ -250,7 +252,7 @@ export const suspendUser = async (userId, { actor = null, reason } = {}) => {
 };
 
 /**
- * Restore a suspended donor or NGO. One transaction: isActive=true, suspension fields cleared,
+ * Restore a suspended donor or NGO. One transaction: isActive=true, suspension fields and strikes cleared,
  * audit log entry. Afterwards: in-app notification + email. They log in again as normal.
  *
  * @param {string} userId
@@ -264,7 +266,8 @@ export const restoreUser = async (userId, { actor = null, reason } = {}) => {
   await mongoose.connection.transaction(async (session) => {
     updated = await User.findOneAndUpdate(
       { _id: userId, role: ROLES.USER, isActive: false },
-      { $set: { isActive: true }, $unset: { suspendedAt: 1, suspensionReason: 1, suspendedBy: 1 } },
+      // Strikes start again from 0, so one more no-show does not suspend the NGO straight away.
+      { $set: { isActive: true, strikes: 0 }, $unset: { suspendedAt: 1, suspensionReason: 1, suspendedBy: 1, lastStrikeAt: 1 } },
       { returnDocument: 'after', session }
     );
     if (!updated) throw await whyNot(userId, session);

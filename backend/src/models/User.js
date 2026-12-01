@@ -130,6 +130,10 @@ const userSchema = new mongoose.Schema(
     suspendedAt: Date,
     suspensionReason: { type: String, trim: true, maxlength: 500 },
     suspendedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    // No-show strikes (task 8): +1 per no-show; at NGO_LIMITS.MAX_STRIKES the NGO is suspended
+    // automatically. Reset to 0 when an admin restores the account.
+    strikes: { type: Number, default: 0, min: 0 },
+    lastStrikeAt: Date,
     refreshTokenHash: { type: String, select: false }, // hash of the current refresh token
     lastLoginAt: Date,
   },

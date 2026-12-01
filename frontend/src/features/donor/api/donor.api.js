@@ -22,6 +22,9 @@ const cleanParams = (params = {}) =>
 /** GET /api/users/me -> the logged-in user (profile page). */
 export const getMyProfile = async () => dataOf(await api.get('/users/me')).user;
 
+/** PATCH /api/users/me with only the changed fields (null clears an optional one) -> the updated user. */
+export const updateMyProfile = async (changes) => dataOf(await api.patch('/users/me', changes)).user;
+
 /** POST /api/donor/donations -> the new donation. */
 export const createDonation = async (body) => dataOf(await api.post('/donor/donations', body));
 

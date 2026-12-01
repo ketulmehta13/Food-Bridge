@@ -5,6 +5,7 @@ import NotificationBell from '@/components/shared/NotificationBell.jsx';
 import ThemeToggle from '@/components/shared/ThemeToggle.jsx';
 import { SocketProvider, useSocketEvent } from '@/components/shared/SocketProvider.jsx';
 import { SOCKET_EVENTS } from '@/constants/index.js';
+import Logo from '@/components/shared/Logo.jsx';
 
 // Navigation for NGO pages. Add a link here when a new NGO page is added.
 const NAV_LINKS = [
@@ -32,9 +33,7 @@ export default function NgoLayout() {
       <div className="min-h-screen">
         <header className="sticky top-0 z-10 border-b border-gray-200 bg-white/95 backdrop-blur">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-            <Link to="/ngo" className="text-lg font-bold text-brand-dark">
-              FoodBridge
-            </Link>
+            <Logo />
 
             <nav
               aria-label="NGO"

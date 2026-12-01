@@ -1,145 +1,170 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import DevTokenPanel from '../components/DevTokenPanel.jsx';
-import RawRequestPanel from '../components/RawRequestPanel.jsx';
-import LiveEventsBox from '../components/LiveEventsBox.jsx';
+import Card from '@/components/ui/Card.jsx';
+import Alert from '@/components/ui/Alert.jsx';
+import EmptyState from '@/components/ui/EmptyState.jsx';
+import StatusBadge from '@/components/shared/StatusBadge.jsx';
+import { useSocketEvent } from '@/components/shared/SocketProvider.jsx';
+import { useAuth } from '@/features/auth/AuthContext.jsx';
+import useAsync from '@/hooks/useAsync.js';
+import { DONATION_STATUS, SOCKET_EVENTS } from '@/constants/index.js';
+import { getDonorSummary, getMyImpact, getNotifications } from '../api/donor.api.js';
+import useDonationEvents from '../hooks/useDonationEvents.js';
 import ImpactCards from '../components/ImpactCards.jsx';
 import MonthlyBars from '../components/MonthlyBars.jsx';
-import ExpiryCountdown from '../components/ExpiryCountdown.jsx';
-import StatusBadge from '../../../components/shared/StatusBadge.jsx';
-import useDonorSocket from '../hooks/useDonorSocket.js';
-import { getUnreadCount, getDonorSummary, getMyImpact, describeError } from '../api/donor.api.js';
-import { DONATION_STATUS, SOCKET_EVENTS, NOTIFICATION_TYPES } from '../../../constants/index.js';
-import { formatDateTime } from '../utils/datetime.js';
+import DonationCard from '../components/DonationCard.jsx';
+import NotificationList from '../components/NotificationList.jsx';
+import Skeleton, { SkeletonCards } from '../components/Skeleton.jsx';
 
-// Donor landing page (/donor): impact, status counts, active donations, alerts, dev tools.
-const LINKS = [
-  ['/donor/donations/new', 'Post a donation', 'Pre-filled form plus a raw JSON request box.'],
-  ['/donor/donations', 'My donations', 'Filter by status, sort and page through your posts.'],
-  ['/donor/impact-public', 'Public impact', 'Global counters and the leaderboard.'],
-];
+// Donor home (/donor): impact, status counts, active donations with their next step,
+// latest notifications. Refreshes itself when a donation changes live.
 
-// Notifications that change the numbers on this page.
-const REFRESH_ON = new Set([
-  NOTIFICATION_TYPES.DONATION_DISTRIBUTED,
-  NOTIFICATION_TYPES.DONATION_CLAIMED,
-  NOTIFICATION_TYPES.DONATION_PICKED_UP,
-  NOTIFICATION_TYPES.DONATION_EXPIRED,
-]);
+const primaryLink =
+  'inline-flex items-center justify-center rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark';
+
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+};
+
+/** The next thing the donor should do for an active donation. */
+const nextAction = (d) =>
+  d.status === DONATION_STATUS.CLAIMED ? (
+    <Link to={`/donor/donations/${d._id}#otp`} className="text-sm font-semibold text-brand-dark underline">
+      NGO is coming: share the pickup code (OTP)
+    </Link>
+  ) : (
+    <span className="text-sm text-gray-600">Waiting for an NGO to claim it</span>
+  );
 
 export default function DonorDashboard() {
-  const [unread, setUnread] = useState(null);
-  const [summary, setSummary] = useState(null);
-  const [impact, setImpact] = useState(null);
-  const [error, setError] = useState(null);
+  const { user } = useAuth();
 
-  const load = useCallback(() => {
-    getUnreadCount()
-      .then((res) => setUnread(res.data.data.count))
-      .catch(() => setUnread(null));
-    Promise.all([getDonorSummary(), getMyImpact()])
-      .then(([s, i]) => {
-        setSummary(s.data.data);
-        setImpact(i.data.data);
-        setError(null);
-      })
-      .catch((err) => setError(describeError(err)));
+  const overview = useAsync(async () => {
+    const [summary, impact] = await Promise.all([getDonorSummary(), getMyImpact()]);
+    return { summary, impact };
   }, []);
+  const latest = useAsync(() => getNotifications({ limit: 5 }), []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  const { reload: reloadOverview } = overview;
+  const { reload: reloadLatest } = latest;
+  const refreshAll = useCallback(() => {
+    reloadOverview();
+    reloadLatest();
+  }, [reloadOverview, reloadLatest]);
 
-  const live = useDonorSocket({
-    onEvent: (event, payload) => {
-      if (event !== SOCKET_EVENTS.NOTIFICATION_NEW) return;
-      if (REFRESH_ON.has(payload?.type)) load();
-      else getUnreadCount().then((res) => setUnread(res.data.data.count)).catch(() => {});
-    },
-  });
+  useDonationEvents(refreshAll);
+  useSocketEvent(SOCKET_EVENTS.NOTIFICATION_NEW, reloadLatest);
+
+  const summary = overview.data?.summary;
+  const impact = overview.data?.impact;
+  const firstLoad = overview.loading && !overview.data;
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10">
-      <h1 className="text-2xl font-bold text-brand-dark">Donor Dashboard</h1>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {LINKS.map(([to, title, text]) => (
-          <Link key={to} to={to} className="rounded-lg border border-gray-200 bg-white p-4 hover:border-green-600">
-            <h2 className="font-semibold">{title}</h2>
-            <p className="text-sm text-gray-600">{text}</p>
-          </Link>
-        ))}
-        <Link to="/donor/notifications" className="rounded-lg border border-gray-200 bg-white p-4 hover:border-green-600">
-          <h2 className="flex items-center gap-2 font-semibold">
-            Notifications
-            {unread > 0 && <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">{unread}</span>}
-          </h2>
-          <p className="text-sm text-gray-600">{unread === null ? 'Save a token to see your alerts.' : `${unread} unread`}</p>
+    <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:py-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">
+            {greeting()}, {user.name?.split(' ')[0] || 'there'}
+          </h1>
+          <p className="mt-1 text-sm text-gray-600">
+            {user.donorProfile?.businessName ? `${user.donorProfile.businessName} · ` : ''}Thank you for sharing food instead of wasting it.
+          </p>
+        </div>
+        <Link to="/donor/donations/new" className={primaryLink}>
+          + Post surplus food
         </Link>
       </div>
 
-      {error && <p className="mt-4 text-sm text-red-700">{error.message}</p>}
+      {overview.error && <Alert tone="error">{overview.error}</Alert>}
 
-      {impact && (
-        <section className="mt-6">
-          <h2 className="mb-2 font-semibold">Your impact</h2>
-          <ImpactCards allTime={impact.allTime} thisMonth={impact.thisMonth} />
-          <div className="mt-3 rounded-lg border border-gray-200 bg-white p-4">
-            <h3 className="mb-2 text-sm font-semibold text-gray-700">Meals saved — last 6 months</h3>
-            <MonthlyBars months={impact.last6Months} />
+      <section aria-labelledby="impact-title">
+        <h2 id="impact-title" className="mb-2 font-semibold text-gray-900">
+          Your impact
+        </h2>
+        {firstLoad ? (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4" role="status" aria-label="Loading">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-24" />
+            ))}
           </div>
-        </section>
-      )}
+        ) : (
+          impact && (
+            <>
+              <ImpactCards allTime={impact.allTime} thisMonth={impact.thisMonth} />
+              <Card title="Meals saved, last 6 months" className="mt-3">
+                <MonthlyBars months={impact.last6Months} />
+              </Card>
+            </>
+          )
+        )}
+      </section>
 
-      {summary && (
-        <section className="mt-6 grid gap-4 md:grid-cols-2">
-          <div className="rounded-lg border border-gray-200 bg-white p-4">
-            <h2 className="mb-2 font-semibold">Donations by status</h2>
-            <ul className="space-y-1 text-sm">
-              {Object.values(DONATION_STATUS).map((s) => (
-                <li key={s} className="flex items-center justify-between">
-                  <StatusBadge status={s} />
-                  <span className="font-medium">{summary.countsByStatus[s]}</span>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <section aria-labelledby="active-title" className="lg:col-span-2">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 id="active-title" className="font-semibold text-gray-900">
+              Active donations
+            </h2>
+            <Link to="/donor/donations" className="text-sm font-medium text-brand-dark underline">
+              See all
+            </Link>
+          </div>
+          {firstLoad && <SkeletonCards count={2} />}
+          {summary && summary.activeDonations.length === 0 && (
+            <EmptyState
+              title="Nothing active right now"
+              action={
+                <Link to="/donor/donations/new" className={primaryLink}>
+                  Post surplus food
+                </Link>
+              }
+            >
+              Have food left over? Post it and nearby NGOs are alerted at once.
+            </EmptyState>
+          )}
+          {summary && summary.activeDonations.length > 0 && (
+            <ul className="space-y-3">
+              {summary.activeDonations.map((d) => (
+                <li key={d._id}>
+                  <DonationCard donation={d} action={nextAction(d)} />
                 </li>
               ))}
             </ul>
-          </div>
-          <div className="rounded-lg border border-gray-200 bg-white p-4">
-            <h2 className="mb-2 font-semibold">Active donations</h2>
-            {summary.activeDonations.length === 0 ? (
-              <p className="text-sm text-gray-500">Nothing active right now.</p>
-            ) : (
-              <ul className="space-y-2 text-sm">
-                {summary.activeDonations.map((d) => (
-                  <li key={d._id} className="flex items-center justify-between gap-2">
-                    <Link to={`/donor/donations/${d._id}`} className="text-blue-700 hover:underline">
-                      {d.items.map((i) => i.name).join(', ')} · {d.totalServings} servings
-                    </Link>
-                    <span className="flex shrink-0 flex-col items-end">
-                      <StatusBadge status={d.status} />
-                      {d.status === DONATION_STATUS.AVAILABLE ? (
-                        <ExpiryCountdown bestBefore={d.bestBefore} />
-                      ) : (
-                        <span className="text-xs text-gray-500">best before {formatDateTime(d.bestBefore)}</span>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          )}
         </section>
-      )}
 
-      <LiveEventsBox {...live} />
-      <DevTokenPanel />
-      <RawRequestPanel
-        presets={[
-          { label: 'GET summary', method: 'GET', path: '/donor/summary' },
-          { label: 'GET my impact', method: 'GET', path: '/impact/me' },
-          { label: 'GET summary ?donor= (attack)', method: 'GET', path: '/donor/summary?donor=64b7f0c2a1b2c3d4e5f60718' },
-        ]}
-      />
+        <Card title="All donations by status">
+          {firstLoad && <Skeleton className="h-40" />}
+          {summary && (
+            <ul className="space-y-2 text-sm">
+              {Object.values(DONATION_STATUS).map((s) => (
+                <li key={s} className="flex items-center justify-between">
+                  <StatusBadge status={s} />
+                  <span className="font-semibold text-gray-900">{summary.countsByStatus[s] ?? 0}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      <section aria-labelledby="latest-title">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 id="latest-title" className="font-semibold text-gray-900">
+            Latest notifications
+          </h2>
+          <Link to="/donor/notifications" className="text-sm font-medium text-brand-dark underline">
+            See all
+          </Link>
+        </div>
+        {latest.error && <Alert tone="error">{latest.error}</Alert>}
+        {latest.loading && !latest.data && <SkeletonCards count={2} className="h-16" />}
+        {latest.data && latest.data.items.length === 0 && (
+          <EmptyState title="No notifications yet">You will be told here when an NGO claims or collects your food.</EmptyState>
+        )}
+        {latest.data && latest.data.items.length > 0 && <NotificationList items={latest.data.items} />}
+      </section>
     </main>
   );
 }

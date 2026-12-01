@@ -1,114 +1,116 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  listNotifications,
-  markNotificationRead,
-  markAllNotificationsRead,
-  describeError,
-} from '../api/donor.api.js';
-import ApiResult from '../components/ApiResult.jsx';
-import DevTokenNotice from '../components/DevTokenNotice.jsx';
-import RawRequestPanel from '../components/RawRequestPanel.jsx';
-import { formatDateTime } from '../utils/datetime.js';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import Alert from '@/components/ui/Alert.jsx';
+import Button from '@/components/ui/Button.jsx';
+import EmptyState from '@/components/ui/EmptyState.jsx';
+import Pagination from '@/components/ui/Pagination.jsx';
+import { useSocketEvent } from '@/components/shared/SocketProvider.jsx';
+import useAsync from '@/hooks/useAsync.js';
+import { SOCKET_EVENTS } from '@/constants/index.js';
+import { getErrorMessage } from '@/utils/apiError.js';
+import { getNotifications, markAllNotificationsRead, markNotificationRead } from '../api/donor.api.js';
+import NotificationList from '../components/NotificationList.jsx';
+import { SkeletonCards } from '../components/Skeleton.jsx';
 
-// Test page: my notifications (/donor/notifications).
+// My notifications (/donor/notifications): All / Unread, mark one or all read, pages.
 const PAGE_SIZE = 10;
+const FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'unread', label: 'Unread' },
+];
 
 export default function NotificationsPage() {
-  const [unreadOnly, setUnreadOnly] = useState(false);
-  const [page, setPage] = useState(1);
-  const [reloadKey, setReloadKey] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState(undefined);
-  const [error, setError] = useState(null);
+  const [params, setParams] = useSearchParams();
+  const unreadOnly = params.get('filter') === 'unread';
+  const page = Math.max(1, Number.parseInt(params.get('page'), 10) || 1);
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    listNotifications({ page, limit: PAGE_SIZE, unreadOnly })
-      .then((res) => active && setData(res.data))
-      .catch((err) => active && (setError(describeError(err)), setData(undefined)))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, [page, unreadOnly, reloadKey]);
+  const { data, error, loading, reload } = useAsync(
+    () => getNotifications({ page, limit: PAGE_SIZE, unreadOnly }),
+    [page, unreadOnly]
+  );
+  useSocketEvent(SOCKET_EVENTS.NOTIFICATION_NEW, reload);
 
-  const run = async (call) => {
+  const [busyId, setBusyId] = useState(null); // one id, or 'all'
+  const [actionError, setActionError] = useState('');
+
+  const go = (filter, nextPage = 1) => {
+    const next = new URLSearchParams();
+    if (filter === 'unread') next.set('filter', 'unread');
+    if (nextPage > 1) next.set('page', String(nextPage));
+    setParams(next);
+  };
+
+  const run = async (key, call) => {
+    setBusyId(key);
+    setActionError('');
     try {
       await call();
-      setReloadKey((k) => k + 1);
+      await reload();
     } catch (err) {
-      setError(describeError(err));
+      setActionError(getErrorMessage(err));
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const items = data?.data?.items ?? [];
-  const pagination = data?.data?.pagination;
+  const items = data?.items ?? [];
+  const hasUnread = items.some((n) => !n.isRead);
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8">
-      <Link to="/donor" className="text-sm text-blue-700 hover:underline">← Donor dashboard</Link>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Notifications</h1>
-        <button type="button" onClick={() => run(markAllNotificationsRead)} className="rounded border border-gray-300 px-3 py-1.5 text-sm">
+    <main className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-gray-900">Notifications</h1>
+        <Button
+          variant="secondary"
+          loading={busyId === 'all'}
+          disabled={!hasUnread || busyId !== null}
+          onClick={() => run('all', markAllNotificationsRead)}
+        >
           Mark all as read
-        </button>
+        </Button>
       </div>
-      <DevTokenNotice />
 
-      <label className="mt-4 inline-flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={unreadOnly} onChange={(e) => { setUnreadOnly(e.target.checked); setPage(1); }} />
-        Unread only
-      </label>
+      <div role="group" aria-label="Show" className="mt-4 inline-flex overflow-hidden rounded-md border border-gray-300">
+        {FILTERS.map((f) => {
+          const active = (f.key === 'unread') === unreadOnly;
+          return (
+            <button
+              key={f.key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => go(f.key)}
+              className={`px-4 py-1.5 text-sm font-medium ${active ? 'bg-brand-light text-brand-dark' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+            >
+              {f.label}
+            </button>
+          );
+        })}
+      </div>
 
-      <ul className="mt-3 space-y-2">
-        {!loading && items.length === 0 && <li className="text-sm text-gray-500">No notifications.</li>}
-        {items.map((n) => (
-          <li key={n._id} className={`rounded-lg border p-3 text-sm ${n.isRead ? 'border-gray-200 bg-white' : 'border-blue-300 bg-blue-50'}`}>
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="font-semibold">{n.title}</p>
-                <p className="text-gray-700">{n.message}</p>
-                <p className="mt-1 text-xs text-gray-500">
-                  {formatDateTime(n.createdAt)} · {n.type}
-                  {n.data?.donationId && (
-                    <>
-                      {' · '}
-                      <Link to={`/donor/donations/${n.data.donationId}`} className="text-blue-700 hover:underline">open donation</Link>
-                    </>
-                  )}
-                </p>
-              </div>
-              {!n.isRead && (
-                <button type="button" onClick={() => run(() => markNotificationRead(n._id))} className="shrink-0 rounded border border-blue-300 bg-white px-2 py-1 text-xs">
-                  Mark read
-                </button>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      {pagination && (
-        <div className="mt-3 flex items-center gap-3 text-sm">
-          <button disabled={page <= 1 || loading} onClick={() => setPage((p) => p - 1)} className="rounded border px-2 py-1 disabled:opacity-40">Prev</button>
-          <span>Page {pagination.page} of {Math.max(pagination.totalPages, 1)} ({pagination.total} total)</span>
-          <button disabled={page >= pagination.totalPages || loading} onClick={() => setPage((p) => p + 1)} className="rounded border px-2 py-1 disabled:opacity-40">Next</button>
-        </div>
-      )}
-
-      <ApiResult loading={loading} error={error} data={data} />
-
-      <RawRequestPanel
-        presets={[
-          { label: 'GET unread', method: 'GET', path: '/notifications?unreadOnly=true' },
-          { label: 'GET unread-count', method: 'GET', path: '/notifications/unread-count' },
-          { label: 'PATCH read-all', method: 'PATCH', path: '/notifications/read-all', body: {} },
-          { label: 'GET limit=51 (attack)', method: 'GET', path: '/notifications?limit=51' },
-        ]}
-      />
+      <div className="mt-4 space-y-3">
+        {(error || actionError) && <Alert tone="error">{actionError || error}</Alert>}
+        {loading && !data && <SkeletonCards count={4} className="h-16" />}
+        {data && items.length === 0 && (
+          <EmptyState title={unreadOnly ? 'You are all caught up' : 'No notifications yet'}>
+            {unreadOnly ? 'No unread notifications.' : 'You will be told here when an NGO claims or collects your food.'}
+          </EmptyState>
+        )}
+        {items.length > 0 && (
+          <NotificationList
+            items={items}
+            busyId={busyId}
+            onMarkRead={(nid) => run(nid, () => markNotificationRead(nid))}
+          />
+        )}
+        {data?.pagination && (
+          <Pagination
+            page={data.pagination.page}
+            totalPages={data.pagination.totalPages}
+            disabled={loading}
+            onChange={(p) => go(unreadOnly ? 'unread' : 'all', p)}
+          />
+        )}
+      </div>
     </main>
   );
 }

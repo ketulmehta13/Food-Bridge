@@ -1,192 +1,196 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { getMyDonation, describeError } from '../api/donor.api.js';
-import ApiResult from '../components/ApiResult.jsx';
-import DevTokenNotice from '../components/DevTokenNotice.jsx';
-import CancelDonationBox from '../components/CancelDonationBox.jsx';
-import PhotoManager from '../components/PhotoManager.jsx';
+import { useEffect } from 'react';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
+import Card from '@/components/ui/Card.jsx';
+import Alert from '@/components/ui/Alert.jsx';
+import EmptyState from '@/components/ui/EmptyState.jsx';
+import StatusBadge from '@/components/shared/StatusBadge.jsx';
+import FoodTypeBadge from '@/components/shared/FoodTypeBadge.jsx';
+import useAsync from '@/hooks/useAsync.js';
+import { DONATION_STATUS } from '@/constants/index.js';
+import { formatDateTime, formatWindow, label } from '@/utils/format.js';
+import { getMyDonation } from '../api/donor.api.js';
+import { CANCELLABLE, SAFETY_CHECKS } from '../donor.constants.js';
+import useDonationEvents from '../hooks/useDonationEvents.js';
+import StatusTimeline from '../components/StatusTimeline.jsx';
+import ClaimingNgoCard from '../components/ClaimingNgoCard.jsx';
 import PickupOtpPanel from '../components/PickupOtpPanel.jsx';
-import useDonorSocket from '../hooks/useDonorSocket.js';
-import RawRequestPanel from '../components/RawRequestPanel.jsx';
-import StatusBadge from '../../../components/shared/StatusBadge.jsx';
+import PhotoManager from '../components/PhotoManager.jsx';
+import CancelDonationBox from '../components/CancelDonationBox.jsx';
 import ExpiryCountdown from '../components/ExpiryCountdown.jsx';
-import { DONATION_STATUS, SOCKET_EVENTS } from '../../../constants/index.js';
-import { SAFETY_CHECKS } from '../donor.constants.js';
-import { formatDateTime } from '../utils/datetime.js';
+import { SkeletonCards } from '../components/Skeleton.jsx';
 
-// Test page: one of my donations (/donor/donations/:id).
+// One of my donations (/donor/donations/:id): progress, details, photos, pickup code, history.
+// Reloads itself when this donation changes live (claimed, picked up, released...).
 
-const Row = ({ label, children }) => (
-  <div className="grid grid-cols-3 gap-2 border-t border-gray-100 py-1.5 text-sm">
-    <dt className="text-gray-500">{label}</dt>
-    <dd className="col-span-2">{children ?? '—'}</dd>
+const Row = ({ term, children }) => (
+  <div className="grid gap-1 border-t border-gray-100 py-2 sm:grid-cols-3 sm:gap-2">
+    <dt className="text-sm text-gray-500">{term}</dt>
+    <dd className="text-sm text-gray-900 sm:col-span-2">{children || '—'}</dd>
   </div>
 );
 
+const editLinkClass =
+  'inline-flex items-center justify-center rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark';
+
 export default function DonationDetailPage() {
   const { id } = useParams();
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState(undefined);
-  const [error, setError] = useState(null);
-  const [reloadKey, setReloadKey] = useState(0);
+  const { hash } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const { data, error, loading, reload } = useAsync(() => getMyDonation(id), [id]);
 
-  // Refresh this page when the NGO claims or picks up THIS donation.
-  useDonorSocket({
-    onEvent: (event, payload) => {
-      const relevant = [
-        SOCKET_EVENTS.DONATION_CLAIMED,
-        SOCKET_EVENTS.DONATION_PICKED_UP,
-        SOCKET_EVENTS.DONATION_EXPIRED,
-      ];
-      if (relevant.includes(event) && payload?.id === id) setReloadKey((k) => k + 1);
-    },
+  useDonationEvents((_event, payload) => {
+    if (payload?.id === id) reload();
   });
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    getMyDonation(id)
-      .then((res) => active && setData(res.data))
-      .catch((err) => active && (setError(describeError(err)), setData(undefined)))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, [id, reloadKey]);
+  const d = data?.donation;
+  const history = data?.history ?? [];
+  const justPosted = params.get('new') === '1';
 
-  const d = data?.data?.donation;
-  const history = data?.data?.history ?? [];
-  const pickupOtp = data?.data?.pickupOtp ?? null;
-  const canEdit = d?.status === DONATION_STATUS.AVAILABLE;
-  const canCancel = canEdit || d?.status === DONATION_STATUS.CLAIMED;
+  // "Share OTP" links from the dashboard jump straight to the code panel.
+  useEffect(() => {
+    if (hash === '#otp' && d?.status === DONATION_STATUS.CLAIMED) {
+      document.getElementById('otp')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [hash, d?.status]);
+
+  if (loading && !d) {
+    return (
+      <main className="mx-auto max-w-4xl px-4 py-8">
+        <SkeletonCards count={3} className="h-40" />
+      </main>
+    );
+  }
+
+  if (!d) {
+    return (
+      <main className="mx-auto max-w-4xl px-4 py-8">
+        <EmptyState
+          title="Donation not found"
+          action={
+            <Link to="/donor/donations" className="font-semibold text-brand-dark underline">
+              Back to my donations
+            </Link>
+          }
+        >
+          {error || 'It may have been removed, or it belongs to someone else.'}
+        </EmptyState>
+      </main>
+    );
+  }
+
+  const available = d.status === DONATION_STATUS.AVAILABLE;
+  const claimed = d.status === DONATION_STATUS.CLAIMED;
+  const photosEditable = available && new Date(d.bestBefore) > new Date();
+  const address = [d.address?.line1, d.address?.city, d.address?.state, d.address?.pincode].filter(Boolean).join(', ');
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8">
-      <Link to="/donor/donations" className="text-sm text-blue-700 hover:underline">← My donations</Link>
-      <DevTokenNotice />
+    <main className="mx-auto max-w-4xl space-y-4 px-4 py-6 sm:py-8">
+      <Link to="/donor/donations" className="text-sm font-medium text-brand-dark underline">
+        ← My donations
+      </Link>
 
-      {d && (
-        <>
-          <div className="mt-2 flex items-center gap-3">
-            <h1 className="text-2xl font-bold">Donation</h1>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold text-gray-900">{d.items.map((i) => i.name).join(', ')}</h1>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-600">
             <StatusBadge status={d.status} />
-            {d.status === DONATION_STATUS.AVAILABLE && <ExpiryCountdown bestBefore={d.bestBefore} />}
-            {canEdit && (
-              <Link to={`/donor/donations/${d._id}/edit`} className="ml-auto rounded bg-blue-700 px-3 py-1.5 text-sm text-white">
-                Edit
-              </Link>
-            )}
+            <FoodTypeBadge type={d.foodType} />
+            <span>{label(d.category)}</span>
+            <span aria-hidden>·</span>
+            <span>{d.totalServings} servings</span>
+            {available && <ExpiryCountdown bestBefore={d.bestBefore} />}
           </div>
-          <p className="font-mono text-xs text-gray-500">{d._id}</p>
-
-          {d.claimedBy && (
-            <section className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm">
-              <h2 className="font-semibold text-blue-900">Claimed by</h2>
-              <p>{d.claimedBy.orgName ?? '—'} ({d.claimedBy.name})</p>
-              <p>Phone: {d.claimedBy.phone ?? '—'}</p>
-              {d.claimedAt && <p>Claimed at: {formatDateTime(d.claimedAt)}</p>}
-            </section>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {available && (
+            <Link to={`/donor/donations/${d._id}/edit`} className={editLinkClass}>
+              Edit
+            </Link>
           )}
+          {CANCELLABLE.has(d.status) && <CancelDonationBox donationId={d._id} status={d.status} onCancelled={reload} />}
+        </div>
+      </div>
 
-          <dl className="mt-4 rounded-lg border border-gray-200 bg-white p-4">
-            <Row label="Items">
-              <ul>
-                {d.items.map((i, idx) => <li key={idx}>{i.name}: {i.quantity} {i.unit}</li>)}
-              </ul>
-            </Row>
-            <Row label="Servings / weight">{d.totalServings} servings, {d.estimatedWeightKg} kg</Row>
-            <Row label="Type / category">{d.foodType} / {d.category}</Row>
-            <Row label="Prepared at">{formatDateTime(d.preparedAt)}</Row>
-            <Row label="Pickup window">
-              {formatDateTime(d.pickupWindow?.start)} → {formatDateTime(d.pickupWindow?.end)}
-            </Row>
-            <Row label="Best before">{formatDateTime(d.bestBefore)}</Row>
-            <Row label="Address">
-              {[d.address?.line1, d.address?.city, d.address?.state, d.address?.pincode].filter(Boolean).join(', ')}
-            </Row>
-            <Row label="Location (lat, lng)">
-              {d.location?.coordinates ? `${d.location.coordinates[1]}, ${d.location.coordinates[0]}` : null}
-            </Row>
-            <Row label="Contact phone">{d.contactPhone}</Row>
-            <Row label="Safety checklist">
-              {SAFETY_CHECKS.map(([key, label]) => (
-                <div key={key}>{d.safetyChecklist?.[key] ? '✔' : '✖'} {label}</div>
-              ))}
-            </Row>
-            <Row label="Allergen info">{d.allergenInfo}</Row>
-            <Row label="Notes">{d.notes}</Row>
-            {d.cancelReason && <Row label="Cancel reason">{d.cancelReason}</Row>}
-            {d.cancelledAt && <Row label="Cancelled at">{formatDateTime(d.cancelledAt)}</Row>}
-            {d.expiredAt && <Row label="Expired at">{formatDateTime(d.expiredAt)}</Row>}
-            <Row label="Posted">{formatDateTime(d.createdAt)}</Row>
-          </dl>
+      {error && <Alert tone="error">{error}</Alert>}
 
-          {d.status === DONATION_STATUS.CLAIMED && (
-            <PickupOtpPanel
-              donationId={d._id}
-              status={pickupOtp}
-              onGenerated={() => setReloadKey((k) => k + 1)}
-            />
-          )}
-
-          <PhotoManager
-            donationId={d._id}
-            photos={d.photos}
-            editable={canEdit && new Date(d.bestBefore) > new Date()}
-            onChange={() => setReloadKey((k) => k + 1)}
-          />
-
-          {canCancel && (
-            <CancelDonationBox
-              donationId={d._id}
-              status={d.status}
-              onCancelled={() => setReloadKey((k) => k + 1)}
-            />
-          )}
-
-          <section className="mt-4 rounded-lg border border-gray-200 bg-white p-4 text-sm">
-            <h2 className="font-semibold">History</h2>
-            {history.length === 0 ? (
-              <p className="text-gray-500">No claim activity yet.</p>
-            ) : (
-              <ol className="mt-2 space-y-1">
-                {history.map((h, i) => (
-                  <li key={i}>
-                    <span className="text-gray-500">{formatDateTime(h.at)}</span>{' '}
-                    <b>{h.action.replace(/_/g, ' ')}</b>
-                    {h.reason && <span>: {h.reason}</span>}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
-        </>
+      {justPosted && available && (
+        <Alert tone="success">
+          Your food is posted and nearby NGOs are being alerted. <b>Add a photo or two</b> below so they can decide faster.{' '}
+          <button type="button" className="font-semibold underline" onClick={() => setParams({}, { replace: true })}>
+            Dismiss
+          </button>
+        </Alert>
       )}
 
-      <ApiResult loading={loading} error={error} data={data} />
+      {/* The pickup code is the one thing a donor needs when the volunteer arrives: keep it on top. */}
+      {claimed && <PickupOtpPanel donationId={d._id} status={data.pickupOtp} onChanged={reload} />}
 
-      <RawRequestPanel
-        presets={[
-          { label: 'GET detail', method: 'GET', path: `/donor/donations/${id}` },
-          { label: 'PATCH edit', method: 'PATCH', path: `/donor/donations/${id}`, body: { totalServings: 10 } },
-          { label: 'PATCH cancel', method: 'PATCH', path: `/donor/donations/${id}/cancel`, body: { reason: 'Event cancelled' } },
-          { label: 'PATCH cancel (no reason)', method: 'PATCH', path: `/donor/donations/${id}/cancel`, body: {} },
-          { label: 'POST generate OTP', method: 'POST', path: `/donor/donations/${id}/otp`, body: {} },
-          { label: 'POST OTP with a body (attack)', method: 'POST', path: `/donor/donations/${id}/otp`, body: { otp: '123456' } },
-          {
-            label: 'DELETE first photo',
-            method: 'DELETE',
-            path: `/donor/donations/${id}/photos/${d?.photos?.[0]?._id ?? '<photoId>'}`,
-          },
-          {
-            label: 'POST photo as JSON URL (attack)',
-            method: 'POST',
-            path: `/donor/donations/${id}/photos`,
-            body: { photos: [{ url: 'https://evil.example/x.jpg' }] },
-          },
-        ]}
+      <Card title="Progress">
+        <StatusTimeline donation={d} />
+        {d.status === DONATION_STATUS.CANCELLED && d.cancelReason && (
+          <p className="mt-3 text-sm text-gray-600">Reason: {d.cancelReason}</p>
+        )}
+      </Card>
+
+      <ClaimingNgoCard claimedBy={d.claimedBy} claimedAt={d.claimedAt} />
+
+      <Card title="Details">
+        <dl>
+          <Row term="Items">
+            <ul>
+              {d.items.map((i, idx) => (
+                <li key={idx}>
+                  {i.name}: {i.quantity} {label(i.unit).toLowerCase()}
+                </li>
+              ))}
+            </ul>
+          </Row>
+          <Row term="Servings / weight">
+            {d.totalServings} servings, about {d.estimatedWeightKg} kg
+          </Row>
+          <Row term="Prepared">{formatDateTime(d.preparedAt)}</Row>
+          <Row term="Pickup window">{formatWindow(d.pickupWindow)}</Row>
+          <Row term="Best before">{formatDateTime(d.bestBefore)}</Row>
+          <Row term="Pickup address">{address}</Row>
+          <Row term="Contact phone">{d.contactPhone}</Row>
+          <Row term="Safety checks">
+            <ul>
+              {SAFETY_CHECKS.map(([key, title]) => (
+                <li key={key}>
+                  {d.safetyChecklist?.[key] ? '✓ Confirmed:' : '✕ Not confirmed:'} {title}
+                </li>
+              ))}
+            </ul>
+          </Row>
+          <Row term="Allergens">{d.allergenInfo}</Row>
+          <Row term="Notes">{d.notes}</Row>
+          <Row term="Posted">{formatDateTime(d.createdAt)}</Row>
+        </dl>
+      </Card>
+
+      <PhotoManager
+        donationId={d._id}
+        photos={d.photos}
+        editable={photosEditable}
+        highlight={justPosted && photosEditable}
+        onChange={reload}
       />
+
+      <Card title="History">
+        {history.length === 0 ? (
+          <p className="text-sm text-gray-500">No NGO activity yet.</p>
+        ) : (
+          <ol className="space-y-2 text-sm">
+            {history.map((h, i) => (
+              <li key={i} className="flex flex-wrap gap-x-2">
+                <span className="text-gray-500">{formatDateTime(h.at)}</span>
+                <span className="font-medium text-gray-900">{label(h.action)}</span>
+                {h.reason && <span className="text-gray-600">: {h.reason}</span>}
+              </li>
+            ))}
+          </ol>
+        )}
+      </Card>
     </main>
   );
 }

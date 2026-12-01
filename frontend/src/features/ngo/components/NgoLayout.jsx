@@ -3,7 +3,8 @@ import { useAuth } from '@/features/auth/AuthContext.jsx';
 import Button from '@/components/ui/Button.jsx';
 import NotificationBell from '@/components/shared/NotificationBell.jsx';
 import ThemeToggle from '@/components/shared/ThemeToggle.jsx';
-import { SocketProvider } from '@/components/shared/SocketProvider.jsx';
+import { SocketProvider, useSocketEvent } from '@/components/shared/SocketProvider.jsx';
+import { SOCKET_EVENTS } from '@/constants/index.js';
 
 // Navigation for NGO pages. Add a link here when a new NGO page is added.
 const NAV_LINKS = [
@@ -27,6 +28,7 @@ export default function NgoLayout() {
 
   return (
     <SocketProvider>
+      <VerificationListener />
       <div className="min-h-screen">
         <header className="sticky top-0 z-10 border-b border-gray-200 bg-white/95 backdrop-blur">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
@@ -72,4 +74,11 @@ export default function NgoLayout() {
       </div>
     </SocketProvider>
   );
+}
+
+// When an admin approves or rejects this NGO, reload the user so the banner and claim buttons update live.
+function VerificationListener() {
+  const { reloadUser } = useAuth();
+  useSocketEvent(SOCKET_EVENTS.VERIFICATION_UPDATED, reloadUser);
+  return null;
 }

@@ -13,6 +13,7 @@ import {
   writeLimiter,
 } from '../../src/middlewares/donorLimits.middleware.js';
 import { publicImpactLimiter } from '../../src/middlewares/impactLimits.middleware.js';
+import { adminWriteLimiter } from '../../src/middlewares/admin.middleware.js';
 import { loadMyEditableDonation } from '../../src/controllers/donor.controller.js';
 
 export const AUDITED_MOUNTS = ['/donor', '/notifications', '/impact', '/admin', '/reports'];
@@ -36,6 +37,7 @@ const KNOWN = new Map([
   [otpLimiter, 'limiter:otp'],
   [writeLimiter, 'limiter:write'],
   [publicImpactLimiter, 'limiter:publicImpact'],
+  [adminWriteLimiter, 'limiter:adminWrite'],
   [loadMyEditableDonation, 'preCheck:editableDonation'],
 ]);
 

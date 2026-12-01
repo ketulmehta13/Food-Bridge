@@ -22,6 +22,7 @@ import {
   DONOR_RATE_LIMITS,
 } from '../../src/middlewares/donorLimits.middleware.js';
 import { resetPublicImpactLimiter, PUBLIC_IMPACT_LIMIT } from '../../src/middlewares/impactLimits.middleware.js';
+import { adminWriteLimiter, ADMIN_RATE_LIMITS } from '../../src/middlewares/admin.middleware.js';
 import {
   ROLES,
   USER_TYPES,
@@ -43,7 +44,10 @@ const FORBIDDEN_RESPONSE_KEYS = ['password', 'refreshTokenHash', 'pickupOtpHash'
 const ctx = {};
 const responses = []; // every response of the sweep, for the leak scan
 
-/** Valid baseline request per route. */
+/**
+ * Valid baseline request per route. `as` = which ctx.users account sends it (default donorA);
+ * /api/admin routes use as: 'admin'.
+ */
 const FIXTURES = {
   'GET /api/donor/summary': () => ({}),
   'POST /api/donor/donations': () => ({ body: donationBody() }),
@@ -61,17 +65,26 @@ const FIXTURES = {
   'GET /api/impact/global': () => ({}),
   'GET /api/impact/leaderboard': () => ({ query: 'type=DONOR' }),
   'GET /api/impact/me': () => ({}),
+  // ---- Admin (Ketul) ----
+  'GET /api/admin/verifications': () => ({ as: 'admin' }),
+  'PATCH /api/admin/users/:id/verify': () => ({
+    as: 'admin',
+    id: String(ctx.users.stranger._id),
+    body: { decision: 'REJECT', remarks: 'Attack sweep baseline' },
+  }),
 };
 
 const key = (r) => `${r.method} ${r.path}`;
 const hasId = (r) => r.path.includes(':id');
 const isDonor = (r) => r.path.startsWith('/api/donor');
+const isAdmin = (r) => r.path.startsWith('/api/admin');
 const isJsonWrite = (r) => r.chain.includes('requireJson');
 const isUpload = (r) => r.chain.includes('upload');
 
 const resetLimits = async () => {
   for (const u of Object.values(ctx.users)) {
     for (const l of [createDonationLimiter, photoUploadLimiter, otpLimiter, writeLimiter]) await l.resetKey(`user:${u._id}`);
+    await adminWriteLimiter.resetKey(`admin-write:${u._id}`);
   }
   resetPublicImpactLimiter();
 };
@@ -90,7 +103,7 @@ const send = async (route, opts = {}) => {
 
   if (!opts.keepLimits) await resetLimits();
   let req = request(app)[route.method.toLowerCase()](url);
-  const user = 'user' in opts ? opts.user : ctx.users.donorA;
+  const user = 'user' in opts ? opts.user : ctx.users[base.as ?? 'donorA'];
   if (user) {
     const { Authorization } = authHeaders(user);
     req = req.set('Authorization', Authorization);
@@ -189,6 +202,15 @@ describe('attack sweep over every route', () => {
     }
   });
 
+  it('donor and NGO tokens -> 403 on every admin route, nothing changed', async () => {
+    const before = await snapshot();
+    for (const r of ROUTES.filter(isAdmin)) {
+      assert.equal((await send(r, { user: ctx.users.donorA })).status, 403, `${key(r)} donor`);
+      assert.equal((await send(r, { user: ctx.users.ngo })).status, 403, `${key(r)} ngo`);
+    }
+    assert.deepEqual(await snapshot(), before);
+  });
+
   it('pending donor -> 403 on every donor write', async () => {
     const before = await snapshot();
     for (const r of ROUTES.filter((x) => isDonor(x) && isWrite(x))) {
@@ -203,11 +225,11 @@ describe('attack sweep over every route', () => {
     }
   });
 
-  it("IDOR: donorB on donorA's resources -> 404 and nothing changed", async () => {
+  it("IDOR: donorB on donorA's resources -> 404 (admin routes: 403) and nothing changed", async () => {
     const before = await snapshot();
     for (const r of ROUTES.filter((x) => hasId(x) && !isPublic(x))) {
       const res = await send(r, { user: ctx.users.donorB });
-      assert.equal(res.status, 404, `${key(r)} -> ${res.status}`);
+      assert.equal(res.status, isAdmin(r) ? 403 : 404, `${key(r)} -> ${res.status}`);
     }
     assert.deepEqual(await snapshot(), before);
   });
@@ -311,6 +333,7 @@ describe('attack sweep over every route', () => {
         : r.chain.includes('limiter:photoUpload') ? DONOR_RATE_LIMITS.PHOTO_UPLOAD.limit
           : r.chain.includes('limiter:otp') ? DONOR_RATE_LIMITS.OTP_GENERATE.limit
             : r.chain.includes('limiter:write') ? DONOR_RATE_LIMITS.WRITE.limit
+            : r.chain.includes('limiter:adminWrite') ? ADMIN_RATE_LIMITS.WRITE.limit
             : PUBLIC_IMPACT_LIMIT.limit;
     for (const r of limited) {
       await resetLimits();
@@ -327,10 +350,13 @@ describe('attack sweep over every route', () => {
     assert.ok(responses.length > 300, `only ${responses.length} responses recorded`);
     const users = await User.find().select('+password +refreshTokenHash email phone').lean();
     const donations = await Donation.find().select('+pickupOtpHash').lean();
-    const secretValues = [
+    const alwaysSecret = [
       ...users.map((u) => u.password),
-      ...users.map((u) => u.email),
       ...donations.map((d) => d.pickupOtpHash).filter(Boolean),
+    ].filter(Boolean);
+    // Contact details: private to everyone except admins (the admin users / verification lists show them).
+    const contactDetails = [
+      ...users.map((u) => u.email),
       // Storage ids (publicId) are not secret on their own (Cloudinary delivery URLs contain the
       // path); the key scan below still proves the publicId FIELD is never returned.
       ctx.users.donorB.phone,
@@ -344,6 +370,7 @@ describe('attack sweep over every route', () => {
     };
 
     for (const r of responses) {
+      const secretValues = r.route.includes(' /api/admin') ? alwaysSecret : [...alwaysSecret, ...contactDetails];
       for (const secret of secretValues) {
         assert.ok(!r.text.includes(secret), `${r.route} (${r.status}) leaked a secret value`);
       }

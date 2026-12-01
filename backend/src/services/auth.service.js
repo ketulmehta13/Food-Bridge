@@ -1,6 +1,6 @@
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
-import { USER_TYPES, VERIFICATION_STATUS } from '../constants/index.js';
+import { ROLES, USER_TYPES, VERIFICATION_STATUS } from '../constants/index.js';
 import { toPoint } from '../utils/geo.js';
 import {
   signAccessToken,
@@ -109,4 +109,50 @@ export const getCurrentUser = async (userId) => {
   const user = await User.findById(userId);
   if (!user || !user.isActive) throw ApiError.unauthorized('User no longer exists');
   return user;
+};
+
+/**
+ * Turn a nested object into dotted paths, so only the sent fields change:
+ *   { address: { city: 'X' } }  ->  { 'address.city': 'X' }
+ */
+const toPaths = (obj, prefix = '') =>
+  Object.entries(obj).reduce((acc, [key, value]) => {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (value && typeof value === 'object' && !Array.isArray(value)) Object.assign(acc, toPaths(value, path));
+    else acc[path] = value;
+    return acc;
+  }, {});
+
+/**
+ * PATCH /api/users/me: change own name, phone, address, location and (donors) donor profile.
+ * Only the sent fields change; null clears an optional field. Email, role, userType and
+ * verification are not accepted by the validator. NGO organisation details stay on
+ * PATCH /api/ngo/profile (which handles re-verification).
+ *
+ * @param {string} userId
+ * @param {object} body validated by updateMeBody
+ * @returns {Promise<{ user: import('mongoose').Document }>}
+ * @throws {ApiError} 400 donorProfile for a non-donor, or an NGO clearing its phone
+ */
+export const updateMe = async (userId, body) => {
+  const user = await getCurrentUser(userId);
+  const { location, ...rest } = body;
+
+  if (rest.donorProfile && user.userType !== USER_TYPES.DONOR) {
+    throw ApiError.badRequest('Only donors have donor profile details');
+  }
+  if (rest.phone === null && user.userType === USER_TYPES.NGO) {
+    throw ApiError.badRequest('NGOs must keep a phone number');
+  }
+  if (location && user.role === ROLES.ADMIN) {
+    throw ApiError.badRequest('Admin accounts have no location');
+  }
+
+  for (const [path, value] of Object.entries(toPaths(rest))) {
+    user.set(path, value === null ? undefined : value);
+  }
+  if (location) user.location = toPoint(location.lat, location.lng);
+
+  await user.save(); // runs the User model's validators
+  return { user };
 };

@@ -94,18 +94,20 @@ describe('GET /api/donor/donations/:id', () => {
     assert.ok(!res.text.includes('otpAttempts'));
   });
 
-  it('shows ONLY name, phone and orgName of the claimer once CLAIMED', async () => {
+  it('shows ONLY id, name, phone and orgName of the claimer once CLAIMED', async () => {
     await claim();
     const res = await get(donorA);
     assert.equal(res.body.data.donation.status, S.CLAIMED);
     assert.deepEqual(res.body.data.donation.claimedBy, {
+      _id: String(ngo._id), // so the donor can report this NGO (Task 5)
       name: ngo.name,
       phone: '9111111111',
       orgName: 'Asha Foundation',
     });
     assert.ok(!res.text.includes(ngo.email));
     assert.ok(!res.text.includes('R-1')); // registration number
-    assert.ok(!res.text.includes(String(ngo._id))); // no NGO id anywhere
+    // The NGO id appears exactly once: in claimedBy._id, nowhere else (not in history).
+    assert.equal(res.text.split(String(ngo._id)).length - 1, 1);
   });
 
   it('keeps showing the claimer after PICKED_UP and DISTRIBUTED', async () => {

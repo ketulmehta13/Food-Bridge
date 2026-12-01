@@ -11,6 +11,7 @@ import DonationDetailPage from './pages/DonationDetailPage.jsx';
 import EditDonationPage from './pages/EditDonationPage.jsx';
 import NotificationsPage from './pages/NotificationsPage.jsx';
 import DonorProfilePage from './pages/DonorProfilePage.jsx';
+import MyReportsPage from './pages/MyReportsPage.jsx';
 
 // Development only: raw request / live event tools. In a production build
 // import.meta.env.DEV is false, so this import and its route are removed entirely.
@@ -47,6 +48,7 @@ export default function DonorRoutes() {
           <Route path="donations/:id/edit" element={<EditDonationPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="profile" element={<DonorProfilePage />} />
+          <Route path="reports" element={<MyReportsPage />} />
           {import.meta.env.DEV && (
             <Route
               path="dev-tools"

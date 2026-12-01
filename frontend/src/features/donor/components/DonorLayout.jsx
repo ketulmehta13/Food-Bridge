@@ -19,9 +19,10 @@ const NAV_LINKS = [
     match: (p) => p.startsWith('/donor/donations') && p !== '/donor/donations/new',
   },
   { to: '/donor/notifications', label: 'Notifications', match: (p) => p.startsWith('/donor/notifications') },
+  { to: '/donor/reports', label: 'My reports', match: (p) => p.startsWith('/donor/reports') },
   { to: '/donor/profile', label: 'Profile', match: (p) => p.startsWith('/donor/profile') },
   ...(import.meta.env.DEV
-    ? [{ to: '/donor/dev-tools', label: 'Dev tools', match: (p) => p.startsWith('/donor/dev-tools') }]
+    ? [{ to: '/donor/dev-tools', label: 'Dev', match: (p) => p.startsWith('/donor/dev-tools') }]
     : []),
 ];
 
@@ -55,7 +56,7 @@ export default function DonorLayout() {
         <LiveToasts />
         <div className="min-h-screen">
           <header className="sticky top-0 z-10 border-b border-gray-200 bg-white/95 backdrop-blur">
-            <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 xl:gap-x-6 2xl:max-w-7xl">
               <Link to="/donor" className="text-lg font-bold text-brand-dark">
                 FoodBridge
               </Link>
@@ -84,7 +85,7 @@ export default function DonorLayout() {
               </nav>
 
               <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
-                <span className="hidden max-w-48 truncate text-sm text-gray-600 lg:inline">
+                <span className="hidden max-w-48 truncate text-sm text-gray-600 2xl:inline">
                   {user.donorProfile?.businessName || user.name}
                 </span>
                 <ThemeToggle />

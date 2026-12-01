@@ -18,6 +18,7 @@ import PhotoManager from '../components/PhotoManager.jsx';
 import CancelDonationBox from '../components/CancelDonationBox.jsx';
 import ExpiryCountdown from '../components/ExpiryCountdown.jsx';
 import { SkeletonCards } from '../components/Skeleton.jsx';
+import PickupPointCard from '../components/PickupPointCard.jsx';
 
 // One of my donations (/donor/donations/:id): progress, details, photos, pickup code, history.
 // Reloads itself when this donation changes live (claimed, picked up, released...).
@@ -133,6 +134,8 @@ export default function DonationDetailPage() {
       </Card>
 
       <ClaimingNgoCard donationId={d._id} claimedBy={d.claimedBy} claimedAt={d.claimedAt} />
+
+      <PickupPointCard donation={d} />
 
       <Card title="Details">
         <dl>

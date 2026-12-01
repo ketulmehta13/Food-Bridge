@@ -4,7 +4,7 @@ import Alert from '@/components/ui/Alert.jsx';
 import Button from '@/components/ui/Button.jsx';
 import Input from '@/components/ui/Input.jsx';
 import Select from '@/components/ui/Select.jsx';
-import LocationField from '@/components/shared/LocationField.jsx';
+import LocationPicker from '@/components/shared/LocationPicker.jsx';
 import { useAuth } from '@/features/auth/AuthContext.jsx';
 import useAsync from '@/hooks/useAsync.js';
 import { DONOR_CATEGORIES } from '@/constants/index.js';
@@ -225,7 +225,7 @@ export default function DonorProfilePage() {
               />
             </div>
             <div className="mt-4">
-              <LocationField
+              <LocationPicker
                 label="Pickup location"
                 hint="Optional. Once saved it can be changed but not removed."
                 value={{ lat: form.lat, lng: form.lng }}

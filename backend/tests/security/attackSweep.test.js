@@ -81,6 +81,12 @@ const FIXTURES = {
     body: { reason: 'Attack sweep baseline' },
   }),
   'PATCH /api/admin/users/:id/restore': () => ({ as: 'admin', id: String(ctx.users.inactive._id), body: {} }),
+  // ---- Admin overview, donations monitor, analytics (Jay) ----
+  'GET /api/admin/overview': () => ({ as: 'admin' }),
+  'GET /api/admin/donations': () => ({ as: 'admin', query: 'status=AVAILABLE&q=rice&sort=newest' }),
+  'GET /api/admin/donations/:id': () => ({ as: 'admin', id: ctx.dAvail }),
+  'PATCH /api/admin/donations/:id/cancel': () => ({ as: 'admin', id: ctx.dAvail, body: { reason: 'Attack sweep baseline reason' } }),
+  'GET /api/admin/analytics': () => ({ as: 'admin', query: 'range=30d' }),
   // ---- Admin reports queue (Jay) ----
   'GET /api/admin/reports': () => ({ as: 'admin', query: 'status=OPEN&sort=newest' }),
   'GET /api/admin/reports/:id': () => ({ as: 'admin', id: ctx.reportA }),

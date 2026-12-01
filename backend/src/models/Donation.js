@@ -134,6 +134,9 @@ const donationSchema = new mongoose.Schema(
 
     cancelReason: { type: String, trim: true, maxlength: 500 },
     cancelledAt: Date,
+    // Set only when an admin removed the donation (Task 9). Hidden from every normal query and
+    // from toJSON: donors and NGOs never learn which admin it was. Admin code selects it explicitly.
+    cancelledByAdmin: { type: mongoose.Schema.Types.ObjectId, ref: 'User', select: false },
     expiredAt: Date,
     // Set once by recordImpact() so a donation is counted in impact stats exactly once.
     impactRecordedAt: Date,
@@ -146,6 +149,8 @@ donationSchema.index({ location: '2dsphere', status: 1 }); // nearby feed
 donationSchema.index({ status: 1, bestBefore: 1 }); // expiry job
 donationSchema.index({ donor: 1, createdAt: -1 }); // "my donations"
 donationSchema.index({ claimedBy: 1, status: 1 }); // NGO "my claims"
+donationSchema.index({ createdAt: -1 }); // admin monitor + analytics (posted per bucket)
+donationSchema.index({ status: 1, distributedAt: -1 }); // admin analytics + today's impact
 
 // ---- Invariant time rules ----
 // Rules relative to "now" (e.g. bestBefore > now + 30 min) are checked by the
@@ -179,6 +184,7 @@ donationSchema.set('toJSON', {
   transform: (doc, ret) => {
     delete ret.pickupOtpHash;
     delete ret.otpAttempts;
+    delete ret.cancelledByAdmin;
     delete ret.__v;
     if (Array.isArray(ret.photos)) ret.photos = ret.photos.map(toPublicPhoto);
     // The NGO's distribution photo: clients get the url only, never the storage publicId.

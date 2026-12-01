@@ -14,6 +14,7 @@ const claimHistorySchema = new mongoose.Schema({
 
 claimHistorySchema.index({ donation: 1, at: -1 });
 claimHistorySchema.index({ ngo: 1, action: 1 }); // strikes / NGO history
+claimHistorySchema.index({ action: 1, at: -1 }); // admin analytics (no-shows per bucket)
 
 claimHistorySchema.set('toJSON', {
   transform: (doc, ret) => {

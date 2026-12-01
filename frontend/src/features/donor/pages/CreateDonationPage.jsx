@@ -1,72 +1,85 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { createDonation, describeError } from '../api/donor.api.js';
-import ApiResult from '../components/ApiResult.jsx';
-import DevTokenNotice from '../components/DevTokenNotice.jsx';
-import DonationForm, { toFieldErrors } from '../components/DonationForm.jsx';
-import RawRequestPanel from '../components/RawRequestPanel.jsx';
-import { sampleForm, buildBody } from '../utils/donationForm.js';
+import Alert from '@/components/ui/Alert.jsx';
+import { useAuth } from '@/features/auth/AuthContext.jsx';
+import { getErrorMessage, getFieldErrors } from '@/utils/apiError.js';
+import { createDonation } from '../api/donor.api.js';
+import DonationForm from '../components/DonationForm.jsx';
+import { useToast } from '../components/Toast.jsx';
+import { buildBody, defaultForm, validateDonationForm } from '../utils/donationForm.js';
 
-// Test page: post a donation (/donor/donations/new). Pre-filled so one click submits.
+// Post surplus food (/donor/donations/new). After success: the detail page, with an "Add photos" prompt.
 export default function CreateDonationPage() {
+  const { user } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState(sampleForm);
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState(undefined);
-  const [error, setError] = useState(null);
+  const toast = useToast();
+
+  const [form, setForm] = useState(() => defaultForm(user));
+  const [submitted, setSubmitted] = useState(false); // show live client checks after the first try
+  const [serverErrors, setServerErrors] = useState({});
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const clientErrors = submitted ? validateDonationForm(form) : {};
+  const errors = { ...serverErrors, ...clientErrors };
+
+  const updateForm = (next) => {
+    setServerErrors({});
+    setForm(next);
+  };
 
   const submit = async () => {
-    setLoading(true);
-    setResult(undefined);
-    setError(null);
+    setSubmitted(true);
+    setError('');
+    setServerErrors({});
+    const found = validateDonationForm(form);
+    if (Object.keys(found).length) {
+      setError('Please fix the highlighted fields.');
+      return;
+    }
+    setSaving(true);
     try {
-      const res = await createDonation(buildBody(form));
-      setResult(res.data);
-      // Go to the new donation so photos can be added straight away.
-      navigate(`/donor/donations/${res.data.data._id}`);
+      const donation = await createDonation(buildBody(form));
+      toast({ title: 'Food posted', message: 'Nearby NGOs are being alerted.', tone: 'success' });
+      navigate(`/donor/donations/${donation._id}?new=1`);
     } catch (err) {
-      setError(describeError(err));
-    } finally {
-      setLoading(false);
+      setServerErrors(getFieldErrors(err));
+      setError(getErrorMessage(err));
+      setSaving(false);
     }
   };
 
-  const createdId = result?.data?._id;
-
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8">
-      <Link to="/donor" className="text-sm text-blue-700 hover:underline">← Donor dashboard</Link>
-      <h1 className="mt-2 text-2xl font-bold">Post a donation</h1>
-      <p className="text-sm text-gray-600">
-        Pre-filled with sample values; times are relative to now. Click <b>Post donation</b> to submit.
+    <main className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
+      <h1 className="text-2xl font-bold text-gray-900">Post surplus food</h1>
+      <p className="mt-1 text-sm text-gray-600">
+        Takes about a minute. Verified NGOs nearby are alerted as soon as you post.
       </p>
-      <DevTokenNotice />
 
-      <DonationForm
-        form={form}
-        setForm={setForm}
-        fieldErrors={toFieldErrors(error)}
-        onSubmit={submit}
-        submitLabel="Post donation"
-        loading={loading}
-        extraButtons={
-          <button type="button" onClick={() => setForm(sampleForm())} className="rounded border border-gray-300 px-4 py-2 text-sm">
-            Reset sample (fresh times)
-          </button>
-        }
-      />
-
-      {createdId && (
-        <p className="mt-4 text-sm text-green-700">
-          Posted. <Link className="underline" to={`/donor/donations/${createdId}`}>Open the donation</Link>
-        </p>
+      {error && (
+        <Alert tone="error" className="mt-4">
+          {error}
+        </Alert>
       )}
-      <ApiResult loading={loading} error={error} data={result} />
 
-      <RawRequestPanel
-        presets={[{ label: 'POST create', method: 'POST', path: '/donor/donations' }]}
-        getFormBody={() => buildBody(form)}
-      />
+      <div className="mt-4">
+        <DonationForm
+          form={form}
+          setForm={updateForm}
+          errors={errors}
+          onSubmit={submit}
+          submitLabel="Post food"
+          saving={saving}
+          secondaryAction={
+            <Link
+              to="/donor"
+              className="inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-semibold text-gray-700 ring-1 ring-inset ring-gray-300 hover:bg-gray-50"
+            >
+              Cancel
+            </Link>
+          }
+        />
+      </div>
     </main>
   );
 }

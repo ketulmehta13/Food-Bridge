@@ -1,7 +1,8 @@
 // Helpers between <input type="datetime-local"> values (local time, no timezone)
-// and the API's ISO 8601 strings (UTC, with "Z").
+// and the API's ISO 8601 strings (UTC, with "Z"). Display formatting lives in '@/utils/format.js'.
 
 const pad = (n) => String(n).padStart(2, '0');
+const MINUTE_MS = 60 * 1000;
 
 /** Date -> "YYYY-MM-DDTHH:mm" in the browser's local time, for datetime-local inputs. */
 export const toLocalInput = (date) => {
@@ -16,8 +17,11 @@ export const fromLocalInput = (value) => {
   return Number.isNaN(d.getTime()) ? '' : d.toISOString();
 };
 
-/** Local input value for "now + minutes". */
-export const localInputFromNow = (minutes) => toLocalInput(Date.now() + minutes * 60 * 1000);
+/** "YYYY-MM-DDTHH:mm" (local) -> epoch ms, or NaN if empty/invalid. */
+export const localInputToMs = (value) => (value ? new Date(value).getTime() : Number.NaN);
 
-/** Readable local date-time for display. */
-export const formatDateTime = (value) => (value ? new Date(value).toLocaleString() : '—');
+/** Epoch ms rounded UP to the next `step` minutes (e.g. 7:04 -> 7:15 for step 15). */
+export const roundUpMinutes = (ms, step) => Math.ceil(ms / (step * MINUTE_MS)) * step * MINUTE_MS;
+
+/** Epoch ms rounded DOWN to the previous `step` minutes. */
+export const roundDownMinutes = (ms, step) => Math.floor(ms / (step * MINUTE_MS)) * step * MINUTE_MS;

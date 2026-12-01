@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import { sendRaw, describeError } from '../api/donor.api.js';
+import { sendRaw, describeError } from './devTools.api.js';
 import ApiResult from './ApiResult.jsx';
 
 /**
  * Send any request exactly as typed (for trying attack payloads and broken JSON).
  * presets: [{ label, method, path, body? }] — path is relative to /api, e.g. "/donor/donations".
- * getFormBody: optional () => object, adds a "Copy form into body" button.
  */
-export default function RawRequestPanel({ presets = [], getFormBody }) {
+export default function RawRequestPanel({ presets = [] }) {
   const first = presets[0] ?? { method: 'GET', path: '/donor/donations' };
   const [method, setMethod] = useState(first.method);
   const [path, setPath] = useState(first.path);
@@ -37,7 +36,7 @@ export default function RawRequestPanel({ presets = [], getFormBody }) {
   };
 
   return (
-    <section className="mt-10 rounded-lg border border-red-200 bg-red-50 p-4">
+    <section className="rounded-lg border border-red-200 bg-red-50 p-4">
       <h2 className="text-sm font-semibold text-red-800">Raw request (sent exactly as typed)</h2>
       <p className="text-xs text-red-800">
         Try forbidden fields (<code>"status"</code>, <code>"donor"</code>), operators, someone else's id, or broken JSON.
@@ -76,11 +75,6 @@ export default function RawRequestPanel({ presets = [], getFormBody }) {
       )}
 
       <div className="mt-2 flex gap-2">
-        {getFormBody && (
-          <button type="button" onClick={() => setBody(JSON.stringify(getFormBody(), null, 2))} className="rounded border border-gray-300 bg-white px-3 py-1.5 text-sm">
-            Copy form into body
-          </button>
-        )}
         <button type="button" disabled={loading || !path} onClick={send} className="rounded bg-red-700 px-3 py-1.5 text-sm text-white disabled:opacity-50">
           {loading ? 'Sending...' : 'Send raw'}
         </button>

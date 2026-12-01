@@ -216,6 +216,38 @@ export const getLeaderboard = async ({ month, type, limit }) => {
 };
 
 /**
+ * INTERNAL (never return this from an endpoint): the top users of a month WITH their ids, for
+ * the monthly leaderboard job (task 14). Same ordering and "active users only" rule as
+ * getLeaderboard(), which stays public and id-free.
+ * @param {{ month: string, type: 'DONOR'|'NGO', limit: number }} q
+ * @returns {Promise<Array<{ rank: number, userId: string, mealsSaved: number, kgSaved: number }>>}
+ */
+export const getTopPerformersInternal = async ({ month, type, limit }) => {
+  const rows = await ImpactStat.aggregate([
+    { $match: { scope: SCOPE.USER, userType: type, month, mealsSaved: { $gt: 0 } } },
+    { $sort: { mealsSaved: -1, kgSaved: -1, refId: 1 } },
+    {
+      $lookup: {
+        from: User.collection.name,
+        let: { uid: { $convert: { input: '$refId', to: 'objectId', onError: null, onNull: null } } },
+        pipeline: [{ $match: { $expr: { $eq: ['$_id', '$$uid'] } } }, { $project: { _id: 1, isActive: 1 } }],
+        as: 'user',
+      },
+    },
+    { $unwind: '$user' },
+    { $match: { 'user.isActive': true } },
+    { $limit: limit },
+    { $project: { _id: 0, mealsSaved: 1, kgSaved: 1, userId: '$user._id' } },
+  ]);
+  return rows.map((row, index) => ({
+    rank: index + 1,
+    userId: String(row.userId),
+    mealsSaved: row.mealsSaved,
+    kgSaved: round2(row.kgSaved),
+  }));
+};
+
+/**
  * Repair / dev tool: recompute ALL impact stats from DISTRIBUTED donations, replace the
  * ImpactStat collection in one transaction, and mark those donations as counted.
  * Uses the same month / city / rounding rules as recordImpact. Not for use under traffic.

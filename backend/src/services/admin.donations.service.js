@@ -10,6 +10,7 @@ import { transitionDonation, logClaimAction } from './donationStatus.service.js'
 import { logAdminAction } from './auditLog.service.js';
 import * as donationEvents from './donationEvents.service.js';
 import { istDayFromKey, istDayStart } from './adminAnalytics.service.js';
+import { getLastMonthlyRun } from './monthlyImpact.service.js';
 import {
   AUDIT_ACTIONS,
   CLAIM_ACTIONS,
@@ -48,7 +49,7 @@ const shortMeta = (meta) => {
 // ---------------------------------------------------------------------------
 
 /**
- * Numbers for the admin dashboard.
+ * Numbers for the admin dashboard (incl. the last monthly leaderboard run, task 14).
  * "today" is the current calendar day in India time (Asia/Kolkata).
  * @param {Date} [now] for tests
  */
@@ -57,7 +58,7 @@ export const getOverview = async (now = new Date()) => {
   const soon = new Date(now.getTime() + EXPIRING_WITHIN_MS);
   const expiringFilter = { status: S.AVAILABLE, bestBefore: { $gt: now, $lte: soon } };
 
-  const [pendingVerifications, openReports, statusCounts, expiringCount, expiringSoonest, today, suspendedUsers, audit] =
+  const [pendingVerifications, openReports, statusCounts, expiringCount, expiringSoonest, today, suspendedUsers, audit, lastMonthlyRun] =
     await Promise.all([
       User.countDocuments({ role: ROLES.USER, userType: USER_TYPES.NGO, verificationStatus: VERIFICATION_STATUS.PENDING }),
       Report.countDocuments({ status: { $in: [REPORT_STATUS.OPEN, REPORT_STATUS.IN_REVIEW] } }),
@@ -82,6 +83,7 @@ export const getOverview = async (now = new Date()) => {
         .sort({ at: -1, _id: -1 })
         .limit(10)
         .lean(),
+      getLastMonthlyRun(),
     ]);
 
   const counts = Object.fromEntries(statusCounts.map((c) => [c._id, c.n]));
@@ -109,6 +111,7 @@ export const getOverview = async (now = new Date()) => {
       since: todayStart,
     },
     suspendedUsers,
+    lastMonthlyRun,
     recentAudit: audit.map((a) => ({
       _id: a._id,
       action: a.action,

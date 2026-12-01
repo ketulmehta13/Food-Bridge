@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import Button from '@/components/ui/Button.jsx';
 import { formatDateTime } from '@/utils/format.js';
+import { NOTIFICATION_TYPES } from '@/constants/index.js';
 
 /**
  * Notifications as a list. Unread ones have a "New" label (not only a colour).
@@ -27,6 +28,11 @@ export default function NotificationList({ items, onMarkRead, busyId }) {
                 {donationId && (
                   <Link to={`/donor/donations/${donationId}`} className="font-medium text-brand-dark underline">
                     Open donation
+                  </Link>
+                )}
+                {n.type === NOTIFICATION_TYPES.MONTHLY_IMPACT && (
+                  <Link to="/donor" className="font-medium text-brand-dark underline">
+                    See your impact
                   </Link>
                 )}
               </p>

@@ -72,6 +72,13 @@ const FIXTURES = {
     id: String(ctx.users.stranger._id),
     body: { decision: 'REJECT', remarks: 'Attack sweep baseline' },
   }),
+  'GET /api/admin/users': () => ({ as: 'admin', query: 'type=DONOR&status=ACTIVE&q=test' }),
+  'PATCH /api/admin/users/:id/suspend': () => ({
+    as: 'admin',
+    id: String(ctx.users.donorB._id),
+    body: { reason: 'Attack sweep baseline' },
+  }),
+  'PATCH /api/admin/users/:id/restore': () => ({ as: 'admin', id: String(ctx.users.inactive._id), body: {} }),
 };
 
 const key = (r) => `${r.method} ${r.path}`;

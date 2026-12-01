@@ -5,6 +5,7 @@ import { paginate } from '../utils/queryBuilder.js';
 import { logAdminAction } from './auditLog.service.js';
 import { notify } from './notification.service.js';
 import { emitToUser } from '../sockets/emitter.js';
+import { sendEmail, isEmailEnabled } from '../utils/email.js';
 import {
   ROLES,
   USER_TYPES,
@@ -14,8 +15,7 @@ import {
   SOCKET_EVENTS,
 } from '../constants/index.js';
 
-// Admin: NGO verification (task 3). Owner: Ketul.
-// Users (suspend / restore, task 7) will be added to this same module.
+// Admin: NGO verification (task 3) and users list, suspend / restore (task 7). Owner: Ketul.
 
 const V = VERIFICATION_STATUS;
 
@@ -128,6 +128,166 @@ export const verifyNgo = async (adminId, userId, { decision, remarks }) => {
     status: to,
     rejectionReason: approve ? null : remarks,
   });
+
+  return { user: updated };
+};
+
+// ---------------------------------------------------------------------------
+// Users: list, suspend / restore (task 7)
+// suspendUser / restoreUser are the ONLY way to change isActive. Shared contract:
+//   Jay's report review (task 6) and the no-show strikes (task 8) call them.
+// ---------------------------------------------------------------------------
+
+/** Fields shown in the admin users list. */
+const LIST_FIELDS = {
+  name: 1,
+  email: 1,
+  phone: 1,
+  role: 1,
+  userType: 1,
+  verificationStatus: 1,
+  isActive: 1,
+  suspendedAt: 1,
+  suspensionReason: 1,
+  suspendedBy: 1,
+  lastLoginAt: 1,
+  createdAt: 1,
+  'ngoProfile.orgName': 1,
+  'donorProfile.businessName': 1,
+};
+
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Every user, newest first, with optional filters.
+ * @param {{ page, limit, type?: 'DONOR'|'NGO'|'ADMIN', status?: 'ACTIVE'|'SUSPENDED', verificationStatus?, q? }} query
+ */
+export const listUsers = async ({ page, limit, type, status, verificationStatus, q }) => {
+  const filter = {};
+  if (type === ROLES.ADMIN) filter.role = ROLES.ADMIN;
+  else if (type) Object.assign(filter, { role: ROLES.USER, userType: type });
+  if (status) filter.isActive = status === 'ACTIVE';
+  if (verificationStatus) filter.verificationStatus = verificationStatus;
+  if (q) {
+    const rx = new RegExp(escapeRegex(q), 'i');
+    filter.$or = [{ name: rx }, { email: rx }, { 'ngoProfile.orgName': rx }, { 'donorProfile.businessName': rx }];
+  }
+  return paginate(User, filter, {
+    page,
+    limit,
+    sort: '-createdAt',
+    allowedSort: ['createdAt'],
+    select: LIST_FIELDS,
+  });
+};
+
+/** Why a suspend / restore matched nothing: 404 unknown, 403 admin account, 409 already in that state. */
+const whyNot = async (userId, session) => {
+  const user = await User.findById(userId).select('role isActive').session(session).lean();
+  if (!user) return ApiError.notFound('User not found');
+  if (user.role === ROLES.ADMIN) return ApiError.forbidden('Admin accounts cannot be suspended');
+  return ApiError.conflict(`This user is already ${user.isActive ? 'active' : 'suspended'}`);
+};
+
+/** Email a suspended user directly (the shared notifier only emails active accounts). Never throws. */
+const emailSuspended = async (userId, { title, message }) => {
+  if (!isEmailEnabled()) return;
+  try {
+    const user = await User.findById(userId).select('email').lean();
+    if (user) await sendEmail({ to: user.email, subject: `FoodBridge: ${title}`, text: message });
+  } catch (err) {
+    console.error(`Suspension email failed: ${err.message}`);
+  }
+};
+
+/**
+ * Suspend a donor or NGO. One transaction: isActive=false + reason, refresh token cleared
+ * (no new access tokens), audit log entry. The user is blocked on their next request
+ * (loadCurrentUser checks isActive). Afterwards: in-app notification + email.
+ *
+ * @param {string} userId
+ * @param {{ actor?: string|null, reason: string }} opts actor = admin id; omit / null = the system (auto-suspend)
+ * @returns {Promise<{ user: object }>}
+ * @throws {ApiError} 400 no reason; 404 unknown; 403 admin account; 409 already suspended
+ */
+export const suspendUser = async (userId, { actor = null, reason } = {}) => {
+  if (!reason || !String(reason).trim()) throw ApiError.badRequest('A reason is required to suspend a user');
+  let updated;
+
+  await mongoose.connection.transaction(async (session) => {
+    const set = { isActive: false, suspendedAt: new Date(), suspensionReason: reason };
+    const unset = { refreshTokenHash: 1 };
+    if (actor) set.suspendedBy = actor;
+    else unset.suspendedBy = 1;
+
+    // isActive is part of the filter, so two admins can't both suspend (and log twice).
+    updated = await User.findOneAndUpdate(
+      { _id: userId, role: ROLES.USER, isActive: true },
+      { $set: set, $unset: unset },
+      { returnDocument: 'after', session }
+    );
+    if (!updated) throw await whyNot(userId, session);
+
+    await logAdminAction({
+      actor: actor ?? undefined,
+      action: AUDIT_ACTIONS.USER_SUSPENDED,
+      entity: 'User',
+      entityId: userId,
+      meta: { reason },
+      session,
+    });
+  });
+
+  const payload = {
+    type: NOTIFICATION_TYPES.ACCOUNT_SUSPENDED,
+    title: 'Your account has been suspended',
+    message: `Your FoodBridge account has been suspended. Reason: ${reason}. Contact support if you think this is a mistake.`,
+  };
+  await notify(userId, payload);
+  await emailSuspended(userId, payload);
+
+  return { user: updated };
+};
+
+/**
+ * Restore a suspended donor or NGO. One transaction: isActive=true, suspension fields cleared,
+ * audit log entry. Afterwards: in-app notification + email. They log in again as normal.
+ *
+ * @param {string} userId
+ * @param {{ actor?: string|null, reason?: string }} [opts]
+ * @returns {Promise<{ user: object }>}
+ * @throws {ApiError} 404 unknown; 403 admin account; 409 already active
+ */
+export const restoreUser = async (userId, { actor = null, reason } = {}) => {
+  let updated;
+
+  await mongoose.connection.transaction(async (session) => {
+    updated = await User.findOneAndUpdate(
+      { _id: userId, role: ROLES.USER, isActive: false },
+      { $set: { isActive: true }, $unset: { suspendedAt: 1, suspensionReason: 1, suspendedBy: 1 } },
+      { returnDocument: 'after', session }
+    );
+    if (!updated) throw await whyNot(userId, session);
+
+    await logAdminAction({
+      actor: actor ?? undefined,
+      action: AUDIT_ACTIONS.USER_RESTORED,
+      entity: 'User',
+      entityId: userId,
+      meta: { ...(reason && { reason }) },
+      session,
+    });
+  });
+
+  await notify(
+    userId,
+    {
+      type: NOTIFICATION_TYPES.ACCOUNT_RESTORED,
+      title: 'Your account has been restored',
+      message: 'An admin restored your FoodBridge account. You can log in and use it again.',
+    },
+    { email: true }
+  );
 
   return { user: updated };
 };

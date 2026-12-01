@@ -18,3 +18,18 @@ export const verifyUser = asyncHandler(async (req, res) => {
     req.body.decision === 'APPROVE' ? 'NGO verified' : 'NGO verification rejected'
   );
 });
+
+export const listUsers = asyncHandler(async (req, res) => {
+  const result = await adminUsers.listUsers(req.query);
+  ApiResponse.send(res, 200, result, 'Users fetched');
+});
+
+export const suspendUser = asyncHandler(async (req, res) => {
+  const result = await adminUsers.suspendUser(req.params.id, { actor: req.user.id, reason: req.body.reason });
+  ApiResponse.send(res, 200, result, 'User suspended');
+});
+
+export const restoreUser = asyncHandler(async (req, res) => {
+  const result = await adminUsers.restoreUser(req.params.id, { actor: req.user.id, reason: req.body.reason });
+  ApiResponse.send(res, 200, result, 'User restored');
+});

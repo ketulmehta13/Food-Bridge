@@ -125,7 +125,11 @@ const userSchema = new mongoose.Schema(
     },
 
     // ---- Account state ----
-    isActive: { type: Boolean, default: true }, // admin can deactivate
+    isActive: { type: Boolean, default: true }, // false = suspended (blocked on the next request)
+    // Set by admin.users.service suspendUser() / cleared by restoreUser(). suspendedBy empty = the system.
+    suspendedAt: Date,
+    suspensionReason: { type: String, trim: true, maxlength: 500 },
+    suspendedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     refreshTokenHash: { type: String, select: false }, // hash of the current refresh token
     lastLoginAt: Date,
   },
@@ -135,6 +139,7 @@ const userSchema = new mongoose.Schema(
 // ---- Indexes ----
 userSchema.index({ location: '2dsphere' }); // nearby searches
 userSchema.index({ userType: 1, verificationStatus: 1 }); // admin verification queues
+userSchema.index({ role: 1, userType: 1, isActive: 1, createdAt: -1 }); // admin users list
 
 // ---- Hooks ----
 

@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom';
+import ThemeToggle from '@/components/shared/ThemeToggle.jsx';
 
-// Centered card layout shared by the Login and Register pages.
+// Centered card layout shared by the Login and Register pages (light / dark switch top right).
 export default function AuthCard({ title, subtitle, children, wide = false }) {
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-10">
+      <ThemeToggle className="fixed right-4 top-4" />
       <div className={`w-full ${wide ? 'max-w-2xl' : 'max-w-md'}`}>
         <Link to="/" className="mb-6 block text-center text-2xl font-bold text-brand-dark">
           FoodBridge

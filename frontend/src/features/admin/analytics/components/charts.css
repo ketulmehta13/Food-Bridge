@@ -1,0 +1,43 @@
+/*
+ * Chart colours for the admin analytics (scoped to .fb-viz, loaded only with this page).
+ * Categorical slots 1-6 in a FIXED order, validated with the dataviz palette checker against
+ * this app's card surfaces (light #ffffff, dark #17211b): lightness band, chroma, CVD and
+ * normal-vision separation all pass in both modes. Light slots 2-5 sit below 3:1 on white,
+ * so every chart ships a text legend, tooltips and a "Show the numbers" table (relief rule).
+ * Text never uses a series colour: it stays on the theme's text tokens.
+ */
+.fb-viz {
+  --viz-1: #257de0; /* blue */
+  --viz-2: #f47230; /* orange */
+  --viz-3: #00b894; /* aqua */
+  --viz-4: #f2a600; /* yellow */
+  --viz-5: #ee7fac; /* magenta */
+  --viz-6: #008a17; /* green */
+  --viz-surface: var(--card);
+  --viz-grid: var(--line);
+  --viz-axis: var(--subtle);
+  --viz-text: var(--text);
+}
+
+.dark .fb-viz {
+  --viz-1: #338ced;
+  --viz-2: #e76624;
+  --viz-3: #00a888;
+  --viz-4: #d28e05;
+  --viz-5: #e24d8b;
+  --viz-6: #0aac23;
+}
+
+.fb-viz .viz-hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+.fb-viz .viz-hit.is-active {
+  fill: var(--viz-grid);
+  fill-opacity: 0.35;
+}
+.fb-viz .viz-plot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}

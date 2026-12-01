@@ -117,20 +117,39 @@ export const created = safely('created', async (donation) => {
   }
 });
 
-/** The donor cancelled. Tell the claiming NGO (if any); remove it from nearby feeds. */
-export const cancelled = safely('cancelled', async (donation, { previousStatus, claimedBy, reason } = {}) => {
+/**
+ * The donor cancelled, or an admin removed the donation (byAdmin: true, Task 9).
+ * Tells the claiming NGO (if any) and removes it from nearby feeds. When an admin removed it,
+ * the donor is told too (in-app, live, email). The admin is never named.
+ */
+export const cancelled = safely('cancelled', async (donation, { previousStatus, claimedBy, reason, byAdmin = false } = {}) => {
   if (previousStatus === DONATION_STATUS.CLAIMED && claimedBy) {
     await notify(
       claimedBy,
       {
         type: T.DONATION_CANCELLED,
-        title: 'Donation cancelled by the donor',
-        message: `The donor cancelled "${summary(donation)}". Reason: ${reason ?? 'not given'}`,
+        title: byAdmin ? 'Donation removed by FoodBridge' : 'Donation cancelled by the donor',
+        message: byAdmin
+          ? `FoodBridge removed "${summary(donation)}", so you no longer need to collect it. Reason: ${reason}`
+          : `The donor cancelled "${summary(donation)}". Reason: ${reason ?? 'not given'}`,
         data: { donationId: donation._id },
       },
       { email: true }
     );
     emitToUser(claimedBy, E.DONATION_CANCELLED, { id: String(donation._id), reason: reason ?? null });
+  }
+  if (byAdmin) {
+    await notify(
+      donation.donor,
+      {
+        type: T.DONATION_CANCELLED,
+        title: 'Your donation was removed by FoodBridge',
+        message: `Your donation was removed by FoodBridge: ${reason}`,
+        data: { donationId: donation._id },
+      },
+      { email: true }
+    );
+    emitToUser(donation.donor, E.DONATION_CANCELLED, { id: String(donation._id), reason });
   }
   const ngos = await findNearbyNgoIds(donation);
   for (const ngo of ngos) emitToUser(ngo.id, E.DONATION_REMOVED, { id: String(donation._id) });

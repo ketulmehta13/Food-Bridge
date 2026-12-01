@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Alert from '@/components/ui/Alert.jsx';
 import useAsync from '@/hooks/useAsync.js';
 import { formatDateTime, formatWindow, label } from '@/utils/format.js';
@@ -150,6 +151,9 @@ export default function ReportDrawer({ reportId, onClose, onChanged }) {
 
             {r.donation && (
               <Section title="Donation">
+                <Link to={`/admin/donations?id=${r.donation._id}`} className="mb-2 inline-block text-sm font-medium text-brand-dark underline">
+                  Open donation
+                </Link>
                 <dl>
                   <Row term="Food">
                     {r.donation.items.map((i) => `${i.name} (${i.quantity} ${label(i.unit).toLowerCase()})`).join(', ')}

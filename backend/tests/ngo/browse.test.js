@@ -102,6 +102,15 @@ describe('GET /api/ngo/donations/nearby', () => {
     assert.ok(!('line1' in item.address));
   });
 
+  it('map point (task 12): only an approximate location, rounded to about 1 km, never the exact one', async () => {
+    await createDonation(donor, { location: toPoint(23.034567, 72.581234) });
+    const [item] = (await get(ngo, NEARBY)).body.data.items;
+
+    assert.deepEqual(item.approxLocation, { lat: 23.03, lng: 72.58 });
+    const text = JSON.stringify(item);
+    assert.ok(!text.includes('23.034567') && !text.includes('72.581234'), 'exact coordinates leaked');
+  });
+
   it('radiusKm overrides the service radius', async () => {
     await createDonation(donor, { location: NEAR_1KM });
     await createDonation(donor, { location: FAR_20KM });

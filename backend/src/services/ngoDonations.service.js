@@ -14,6 +14,8 @@ import { getOtpStatus } from './pickupOtp.service.js';
 // NGO that claimed it.
 
 const DEFAULT_RADIUS_KM = 10;
+/** Decimals kept in approxLocation: 2 = about 1.1 km north-south, about 1 km east-west in India. */
+const APPROX_DECIMALS = 2;
 
 /** Sort orders for the nearby feed (_id = stable tiebreak for pagination). */
 const SORTS = Object.freeze({
@@ -22,7 +24,7 @@ const SORTS = Object.freeze({
   '-createdAt': { createdAt: -1, _id: -1 },
 });
 
-/** Fields shown on each card in the nearby list (no exact address / location / phone). */
+/** Fields shown on each card in the nearby list (no exact address / location / phone; approximate point only). */
 const LIST_PROJECTION = {
   items: 1,
   totalServings: 1,
@@ -35,6 +37,12 @@ const LIST_PROJECTION = {
   createdAt: 1,
   coverPhoto: { $ifNull: [{ $arrayElemAt: ['$photos', 0] }, null] },
   distanceKm: { $round: [{ $divide: ['$distanceMeters', 1000] }, 1] },
+  // For the map (task 12): the point rounded to 2 decimals (a grid of about 1 km), computed in
+  // the database, so the exact pickup point never leaves the server before a claim.
+  approxLocation: {
+    lat: { $round: [{ $arrayElemAt: ['$location.coordinates', 1] }, APPROX_DECIMALS] },
+    lng: { $round: [{ $arrayElemAt: ['$location.coordinates', 0] }, APPROX_DECIMALS] },
+  },
 };
 
 /** Filter for food an NGO can still claim: available, not past best-before or pickup end. */

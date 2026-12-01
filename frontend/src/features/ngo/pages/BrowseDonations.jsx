@@ -12,10 +12,37 @@ import Pagination from '@/components/ui/Pagination.jsx';
 import useAsync from '@/hooks/useAsync.js';
 import useGeolocation from '@/hooks/useGeolocation.js';
 import { useSocketEvent, useSocketStatus } from '@/components/shared/SocketProvider.jsx';
+import MapView from '@/components/shared/MapView.jsx';
 import { FOOD_TYPES, FOOD_CATEGORIES, VERIFICATION_STATUS, SOCKET_EVENTS } from '@/constants/index.js';
-import { toOptions, formatKm } from '@/utils/format.js';
+import { toOptions, formatKm, summarizeItems } from '@/utils/format.js';
 
 const PAGE_SIZE = 10;
+const MAP_PAGE_SIZE = 50; // the map shows more donations at once (API maximum)
+
+// Pins in the same ~1 km cell would sit exactly on top of each other: spread them a little
+// (about 80 m) around the cell so each stays clickable. Still only the approximate area.
+const SPREAD_DEG = 0.0007;
+const toMarkers = (items) => {
+  const seen = new Map();
+  return items
+    .filter((d) => d.approxLocation)
+    .map((d) => {
+      const { lat, lng } = d.approxLocation;
+      const key = `${lat},${lng}`;
+      const n = seen.get(key) ?? 0;
+      seen.set(key, n + 1);
+      const angle = n * 2.4; // golden-angle-ish spiral
+      const r = n === 0 ? 0 : SPREAD_DEG * Math.sqrt(n);
+      return {
+        id: d._id,
+        lat: lat + r * Math.sin(angle),
+        lng: lng + r * Math.cos(angle),
+        label: `${summarizeItems(d.items)} · ~${formatKm(d.distanceKm)}`,
+        href: `/ngo/donations/${d._id}`,
+        tone: 'brand',
+      };
+    });
+};
 const RADIUS_CHOICES = [2, 5, 10, 20, 50, 100];
 const SORT_OPTIONS = [
   { value: 'distance', label: 'Closest first' },
@@ -32,9 +59,12 @@ export default function BrowseDonations() {
   const [params, setParams] = useSearchParams();
   const { locate, locating, error: geoError } = useGeolocation();
 
+  // List or map (?view=map). Not a filter: it is not sent to the API.
+  const isMap = params.get('view') === 'map';
+
   // Current filters from the URL (empty values are left out of the API call).
   const query = useMemo(() => {
-    const q = { limit: PAGE_SIZE };
+    const q = { limit: params.get('view') === 'map' ? MAP_PAGE_SIZE : PAGE_SIZE };
     for (const key of FILTER_KEYS) {
       const value = params.get(key);
       if (value) q[key] = value;
@@ -77,6 +107,15 @@ export default function BrowseDonations() {
       else next.set(key, String(value));
     }
     if (!('page' in changes)) next.delete('page');
+    setParams(next);
+  };
+
+  // Switch list <-> map (back to page 1: the two views use different page sizes).
+  const setView = (view) => {
+    const next = new URLSearchParams(params);
+    if (view === 'map') next.set('view', 'map');
+    else next.delete('view');
+    next.delete('page');
     setParams(next);
   };
 
@@ -199,18 +238,42 @@ export default function BrowseDonations() {
 
         {!error && data && data.items.length > 0 && (
           <>
-            <p className="mb-3 text-sm text-gray-600">
-              {pagination.total} donation{pagination.total === 1 ? '' : 's'} found
-            </p>
-            <div className={`space-y-3 ${loading ? 'opacity-60' : ''}`}>
-              {data.items.map((d) => (
-                <DonationCard
-                  key={d._id}
-                  donation={d}
-                  aside={<span className="text-sm font-semibold text-brand-dark" title="Approximate distance">~{formatKm(d.distanceKm)}</span>}
-                />
-              ))}
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-gray-600">
+                {pagination.total} donation{pagination.total === 1 ? '' : 's'} found
+              </p>
+              <ViewToggle isMap={isMap} onChange={setView} />
             </div>
+            {isMap ? (
+              <div className={loading ? 'opacity-60' : ''}>
+                <MapView
+                  label="Food donations near you"
+                  height={460}
+                  markers={[
+                    ...(data.search?.center
+                      ? [{ id: 'me', ...data.search.center, label: usingCurrent ? 'You are here' : 'Your saved location', tone: 'blue' }]
+                      : []),
+                    ...toMarkers(data.items),
+                  ]}
+                  radiusKm={data.search?.radiusKm}
+                  radiusCenter={data.search?.center}
+                />
+                <p className="mt-2 text-xs text-gray-500">
+                  Pins show the approximate area (about 1 km). The exact pickup point and address appear after you
+                  claim the food. Click a pin to open it.
+                </p>
+              </div>
+            ) : (
+              <div className={`space-y-3 ${loading ? 'opacity-60' : ''}`}>
+                {data.items.map((d) => (
+                  <DonationCard
+                    key={d._id}
+                    donation={d}
+                    aside={<span className="text-sm font-semibold text-brand-dark" title="Approximate distance">~{formatKm(d.distanceKm)}</span>}
+                  />
+                ))}
+              </div>
+            )}
             <Pagination
               page={pagination.page}
               totalPages={pagination.totalPages}
@@ -221,5 +284,27 @@ export default function BrowseDonations() {
         )}
       </section>
     </main>
+  );
+}
+
+/** List / Map switch (a pair of toggle buttons). */
+function ViewToggle({ isMap, onChange }) {
+  const base = 'px-3 py-1.5 text-sm font-medium transition';
+  const on = 'bg-brand-light text-brand-dark';
+  const off = 'text-gray-600 hover:bg-gray-100';
+  return (
+    <div role="group" aria-label="Show results as" className="inline-flex overflow-hidden rounded-md border border-gray-200">
+      <button type="button" aria-pressed={!isMap} onClick={() => onChange('list')} className={`${base} ${isMap ? off : on}`}>
+        List
+      </button>
+      <button
+        type="button"
+        aria-pressed={isMap}
+        onClick={() => onChange('map')}
+        className={`${base} border-l border-gray-200 ${isMap ? on : off}`}
+      >
+        Map
+      </button>
+    </div>
   );
 }

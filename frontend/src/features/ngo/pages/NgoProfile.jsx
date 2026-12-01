@@ -7,7 +7,7 @@ import Input from '@/components/ui/Input.jsx';
 import Button from '@/components/ui/Button.jsx';
 import Card from '@/components/ui/Card.jsx';
 import Alert from '@/components/ui/Alert.jsx';
-import LocationField from '@/components/shared/LocationField.jsx';
+import LocationPicker from '@/components/shared/LocationPicker.jsx';
 import { VERIFICATION_STATUS } from '@/constants/index.js';
 import { getErrorMessage, getFieldErrors } from '@/utils/apiError.js';
 
@@ -211,7 +211,7 @@ export default function NgoProfile() {
 
         <Card title="Location & service area" subtitle="Donations within your service radius will be shown to you.">
           <div className="space-y-4">
-            <LocationField
+            <LocationPicker
               required
               hint="Your base / kitchen location."
               value={{ lat: form.lat, lng: form.lng }}

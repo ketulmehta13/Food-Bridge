@@ -6,7 +6,7 @@ import FormAlert from '@/features/auth/components/FormAlert.jsx';
 import Input from '@/components/ui/Input.jsx';
 import Select from '@/components/ui/Select.jsx';
 import Button from '@/components/ui/Button.jsx';
-import LocationPicker from '@/components/shared/LocationPicker.jsx';
+import LocationField from '@/components/shared/LocationField.jsx';
 import { USER_TYPES, DONOR_CATEGORIES } from '@/constants/index.js';
 import { getErrorMessage, getFieldErrors } from '@/utils/apiError.js';
 
@@ -229,7 +229,7 @@ export default function Register() {
               />
             </div>
 
-            <LocationPicker
+            <LocationField
               required
               value={{ lat: form.lat, lng: form.lng }}
               onChange={({ lat, lng }) => setForm((f) => ({ ...f, lat, lng }))}

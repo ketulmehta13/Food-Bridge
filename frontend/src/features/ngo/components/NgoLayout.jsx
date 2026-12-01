@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth/AuthContext.jsx';
 import Button from '@/components/ui/Button.jsx';
 import NotificationBell from '@/components/shared/NotificationBell.jsx';
+import ThemeToggle from '@/components/shared/ThemeToggle.jsx';
 import { SocketProvider } from '@/components/shared/SocketProvider.jsx';
 
 // Navigation for NGO pages. Add a link here when a new NGO page is added.
@@ -59,6 +60,7 @@ export default function NgoLayout() {
               <span className="hidden max-w-48 truncate text-sm text-gray-600 lg:inline">
                 {user.ngoProfile?.orgName}
               </span>
+              <ThemeToggle />
               <NotificationBell to="/ngo/notifications" />
               <Button variant="secondary" onClick={onLogout} className="px-3 py-1.5">
                 Log out

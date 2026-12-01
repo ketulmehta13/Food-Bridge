@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '@/api/axiosInstance.js';
 import { useAuth, homePathFor } from '@/features/auth/AuthContext.jsx';
 import Button from '@/components/ui/Button.jsx';
+import ThemeToggle from '@/components/shared/ThemeToggle.jsx';
 
 // Landing page: login/register links (or dashboard link when logged in) + API health check.
 export default function Home() {
@@ -19,6 +20,7 @@ export default function Home() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-6 px-4 text-center">
+      <ThemeToggle className="fixed right-4 top-4" />
       <h1 className="text-4xl font-bold text-brand-dark">FoodBridge</h1>
       <p className="text-gray-600">Connecting surplus food with the people who need it.</p>
 

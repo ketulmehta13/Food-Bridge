@@ -61,11 +61,12 @@ export const FOOD_UNITS = Object.freeze({
 // Tailwind classes per donation status (used by StatusBadge).
 // Full class strings so Tailwind can detect them at build time.
 export const DONATION_STATUS_STYLES = Object.freeze({
+  // Fresh Civic status colours (dark-mode values come from index.css).
   [DONATION_STATUS.AVAILABLE]: 'bg-green-100 text-green-800 ring-green-600/20',
-  [DONATION_STATUS.CLAIMED]: 'bg-blue-100 text-blue-800 ring-blue-600/20',
-  [DONATION_STATUS.PICKED_UP]: 'bg-amber-100 text-amber-800 ring-amber-600/20',
-  [DONATION_STATUS.DISTRIBUTED]: 'bg-purple-100 text-purple-800 ring-purple-600/20',
-  [DONATION_STATUS.EXPIRED]: 'bg-gray-100 text-gray-700 ring-gray-500/20',
+  [DONATION_STATUS.CLAIMED]: 'bg-amber-100 text-amber-900 ring-amber-600/20',
+  [DONATION_STATUS.PICKED_UP]: 'bg-blue-100 text-blue-900 ring-blue-600/20',
+  [DONATION_STATUS.DISTRIBUTED]: 'bg-emerald-100 text-emerald-800 ring-emerald-600/20',
+  [DONATION_STATUS.EXPIRED]: 'bg-slate-100 text-slate-600 ring-slate-500/20',
   [DONATION_STATUS.CANCELLED]: 'bg-red-100 text-red-800 ring-red-600/20',
 });
 

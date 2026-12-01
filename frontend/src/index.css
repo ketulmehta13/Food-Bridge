@@ -1,12 +1,205 @@
 @import 'tailwindcss';
 
-/* Brand tokens (usable as bg-brand, text-brand-dark, etc.) */
-@theme {
-  --color-brand: #16a34a;
-  --color-brand-dark: #15803d;
-  --color-brand-light: #dcfce7;
+/*
+ * FoodBridge theme: "Fresh Civic" (light + dark).
+ *
+ * Pages keep using the normal Tailwind colour classes (bg-white, text-gray-600,
+ * bg-brand, bg-green-100 ...). This file only re-defines what those colours ARE,
+ * so the whole app switches palette without touching any component.
+ * Dark mode = the "dark" class on <html> (set by the script in index.html / ThemeToggle).
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- Semantic tokens (use directly: bg-surface, text-muted, border-line ...) ---------- */
+:root {
+  --bg: #ffffff;
+  --surface: #f4f8f5;
+  --card: #ffffff;
+  --line: #e3e8e4;
+  --text: #0f1a14;
+  --muted: #3b4a42;
+  --subtle: #5a6b61;
+  --accent: #15803d;
+  --on-accent: #ffffff;
+  --accent-soft: #dcefe2;
+  --accent-ink: #14532d;
+  color-scheme: light;
 }
 
+.dark {
+  --bg: #0b120e;
+  --surface: #121a15;
+  --card: #17211b;
+  --line: #24302a;
+  --text: #e7efe9;
+  --muted: #a3b2a9;
+  --subtle: #8a9a90;
+  --accent: #22c55e;
+  --on-accent: #052e16;
+  --accent-soft: #14301f;
+  --accent-ink: #86efac;
+  color-scheme: dark;
+}
+
+@theme {
+  /* Fonts */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand (used across the app as bg-brand / text-brand-dark / bg-brand-light) */
+  --color-brand: #15803d;
+  --color-brand-dark: #14532d;
+  --color-brand-light: #dcefe2;
+
+  /* Calm green-grey neutrals instead of Tailwind's blue-grey */
+  --color-gray-50: #f4f8f5;
+  --color-gray-100: #ebf1ed;
+  --color-gray-200: #e3e8e4;
+  --color-gray-300: #cbd5cf;
+  --color-gray-400: #8a9a90;
+  --color-gray-500: #5a6b61;
+  --color-gray-600: #3b4a42;
+  --color-gray-700: #2d3b33;
+  --color-gray-800: #1e2a23;
+  --color-gray-900: #0f1a14;
+
+  /* Status pill colours (Fresh Civic) */
+  --color-green-100: #dcefe2;
+  --color-green-800: #14532d;
+
+  /* Semantic token utilities */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+
+  /* Radius scale */
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+}
+
+/* ---------- Dark palette: the same class names, dark values ---------- */
+.dark {
+  --color-white: #17211b; /* "white" surfaces become dark cards */
+
+  --color-brand: #22c55e;
+  --color-brand-dark: #86efac;
+  --color-brand-light: #14301f;
+
+  --color-gray-50: #0b120e;
+  --color-gray-100: #1a241e;
+  --color-gray-200: #24302a;
+  --color-gray-300: #33423a;
+  --color-gray-400: #6b7b71;
+  --color-gray-500: #8a9a90;
+  --color-gray-600: #a3b2a9;
+  --color-gray-700: #c3cfc7;
+  --color-gray-800: #d6e0da;
+  --color-gray-900: #e7efe9;
+
+  /* Light shades -> dark tinted backgrounds, dark shades -> light readable text */
+  --color-green-50: #10261a;
+  --color-green-100: #14301f;
+  --color-green-200: #1c4a2e;
+  --color-green-300: #2f7a4c;
+  --color-green-500: #22c55e;
+  --color-green-600: #4ade80;
+  --color-green-700: #86efac;
+  --color-green-800: #86efac;
+  --color-green-900: #bbf7d0;
+
+  --color-emerald-50: #0c2620;
+  --color-emerald-100: #0f2e25;
+  --color-emerald-300: #2e7d66;
+  --color-emerald-600: #6ee7b7;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #6ee7b7;
+  --color-emerald-900: #a7f3d0;
+
+  --color-teal-100: #0f2e2c;
+  --color-teal-600: #5eead4;
+  --color-teal-800: #99f6e4;
+
+  --color-amber-50: #2e220a;
+  --color-amber-100: #3a2a0c;
+  --color-amber-200: #5a4214;
+  --color-amber-300: #8a6a1f;
+  --color-amber-600: #fcd34d;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fcd34d;
+
+  --color-red-50: #2a1010;
+  --color-red-100: #3a1414;
+  --color-red-200: #5a1e1e;
+  --color-red-300: #8a2e2e;
+  --color-red-400: #f87171;
+  --color-red-500: #f87171;
+  --color-red-600: #fca5a5;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fca5a5;
+
+  --color-blue-50: #0f1d33;
+  --color-blue-100: #172554;
+  --color-blue-200: #1e3a8a;
+  --color-blue-300: #3b5ba9;
+  --color-blue-600: #93c5fd;
+  --color-blue-700: #93c5fd;
+  --color-blue-800: #bfdbfe;
+  --color-blue-900: #93c5fd;
+
+  --color-purple-50: #1e1330;
+  --color-purple-100: #2a1a44;
+  --color-purple-200: #3d2766;
+  --color-purple-600: #c4b5fd;
+  --color-purple-800: #ddd6fe;
+  --color-purple-900: #c4b5fd;
+
+  --color-slate-100: #1e2427;
+  --color-slate-600: #a3afb8;
+}
+
+/* Text that sits on a coloured fill stays readable in dark mode */
+.dark .text-white {
+  color: #ffffff;
+}
+.dark .bg-red-600 {
+  background-color: #b91c1c; /* keeps white text at AA contrast */
+}
+.dark :is(.bg-brand, .bg-green-600, .hover\:bg-brand-dark:hover) {
+  color: var(--on-accent); /* dark green text on the bright dark-mode accent */
+}
+/* Floating shadows only in light mode */
+.dark :is(.shadow, .shadow-sm, .hover\:shadow:hover) {
+  box-shadow: none;
+}
+
+/* ---------- Base ---------- */
 body {
   @apply bg-gray-50 text-gray-900 antialiased;
+  font-family: var(--font-sans);
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Keyboard focus is always visible */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

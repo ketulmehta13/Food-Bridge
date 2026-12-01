@@ -6,6 +6,7 @@ import ThemeToggle from '@/components/shared/ThemeToggle.jsx';
 import { SocketProvider, useSocketEvent } from '@/components/shared/SocketProvider.jsx';
 import { SOCKET_EVENTS } from '@/constants/index.js';
 import { ToastProvider, useToast } from './Toast.jsx';
+import Logo from '@/components/shared/Logo.jsx';
 
 // Navigation for donor pages. Add a link here when a new donor page is added.
 // "match" decides when a link is highlighted (NavLink's own rule can't tell
@@ -57,9 +58,7 @@ export default function DonorLayout() {
         <div className="min-h-screen">
           <header className="sticky top-0 z-10 border-b border-gray-200 bg-white/95 backdrop-blur">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 xl:gap-x-6 2xl:max-w-7xl">
-              <Link to="/donor" className="text-lg font-bold text-brand-dark">
-                FoodBridge
-              </Link>
+              <Logo />
 
               <nav
                 aria-label="Donor"

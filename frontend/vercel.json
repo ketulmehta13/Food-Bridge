@@ -1,9 +1,16 @@
 {
   "rewrites": [
     {
+      "source": "/api/socket.io/",
+      "destination": "https://food-bridge-d6zp.onrender.com/api/socket.io/"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://food-bridge-d6zp.onrender.com/api/:path*"
     },
-    { "source": "/(.*)", "destination": "/" }
+    {
+      "source": "/(.*)",
+      "destination": "/"
+    }
   ]
 }

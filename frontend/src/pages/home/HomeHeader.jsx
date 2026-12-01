@@ -3,6 +3,7 @@ import { useAuth, homePathFor } from '@/features/auth/AuthContext.jsx';
 import Button from '@/components/ui/Button.jsx';
 import ThemeToggle from '@/components/shared/ThemeToggle.jsx';
 import { linkButton } from './styles.js';
+import Logo from '@/components/shared/Logo.jsx';
 
 // Top bar of the landing page (same look as the NGO / donor bars).
 // Logged out: Log in + Register. Logged in: Go to dashboard + Log out.
@@ -12,9 +13,7 @@ export default function HomeHeader() {
   return (
     <header className="sticky top-0 z-10 border-b border-gray-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:gap-3">
-        <Link to="/" className="mr-auto text-lg font-bold text-brand-dark">
-          FoodBridge
-        </Link>
+        <Logo className="mr-auto" />
         <ThemeToggle />
         {/* Fixed-width slot while the session loads, so the bar does not jump. */}
         {loading ? (

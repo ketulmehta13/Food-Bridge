@@ -134,6 +134,11 @@ const userSchema = new mongoose.Schema(
     // automatically. Reset to 0 when an admin restores the account.
     strikes: { type: Number, default: 0, min: 0 },
     lastStrikeAt: Date,
+    // Email verification (task 15). Only the sha256 hash of the one-time link token is stored.
+    emailVerifiedAt: Date,
+    emailVerifyTokenHash: { type: String, select: false },
+    emailVerifyExpiresAt: { type: Date, select: false },
+    emailVerifySentAt: { type: Date, select: false },
     refreshTokenHash: { type: String, select: false }, // hash of the current refresh token
     lastLoginAt: Date,
   },
@@ -186,6 +191,9 @@ userSchema.set('toJSON', {
   transform: (doc, ret) => {
     delete ret.password;
     delete ret.refreshTokenHash;
+    delete ret.emailVerifyTokenHash;
+    delete ret.emailVerifyExpiresAt;
+    delete ret.emailVerifySentAt;
     delete ret.__v;
     // Storage ids allow deleting files: never send them to clients.
     if (Array.isArray(ret.ngoProfile?.documents)) {

@@ -72,6 +72,16 @@ npm install
 npm run dev               # http://localhost:5173
 ```
 
+## Deployment
+
+| Part | Where | URL |
+| ---- | ----- | --- |
+| Website | Vercel | https://foodbridge-platform.vercel.app |
+| API (proxied by Vercel at `/api`) | Render | https://food-bridge-d6zp.onrender.com/api |
+| Database | MongoDB Atlas | private |
+
+Every push to `main` deploys both automatically. Settings, environment variables, CORS / cookies, seeding the live database, the release checklist and troubleshooting: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** (Ketul). Demo walkthrough: `docs/DEMO-SCRIPT.md` (Jay).
+
 ## Branching rules
 
 - `main` — stable. **Changes land only via Pull Request**; no direct pushes.

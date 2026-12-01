@@ -99,7 +99,12 @@ export default function Register() {
     setSubmitting(true);
     try {
       const newUser = await register(buildPayload(form));
-      navigate(homePathFor(newUser), { replace: true });
+      // Email verification (task 15): when the server sent a link, show "check your email".
+      if (newUser.emailVerificationRequired) {
+        navigate('/verify-email', { replace: true, state: { email: newUser.email } });
+      } else {
+        navigate(homePathFor(newUser), { replace: true });
+      }
     } catch (err) {
       const fields = getFieldErrors(err);
       if (err.response?.status === 409) fields.email = 'An account with this email already exists';

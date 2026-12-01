@@ -3,6 +3,7 @@ import { useAuth } from '@/features/auth/AuthContext.jsx';
 import Button from '@/components/ui/Button.jsx';
 import ThemeToggle from '@/components/shared/ThemeToggle.jsx';
 import { SocketProvider } from '@/components/shared/SocketProvider.jsx';
+import Logo from '@/components/shared/Logo.jsx';
 
 // Navigation for admin pages. Owner: Ketul (Step 0). Each page is owned by its task owner.
 const NAV_LINKS = [
@@ -30,9 +31,7 @@ export default function AdminLayout() {
       <div className="min-h-screen">
         <header className="sticky top-0 z-10 border-b border-gray-200 bg-white/95 backdrop-blur">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-            <Link to="/admin" className="text-lg font-bold text-brand-dark">
-              FoodBridge <span className="text-sm font-medium text-gray-500">Admin</span>
-            </Link>
+            <Logo suffix="Admin" />
             <nav
               aria-label="Admin"
               className="order-last -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:px-0"

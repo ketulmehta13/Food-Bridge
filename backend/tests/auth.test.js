@@ -6,6 +6,7 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { startDb, stopDb } from './helpers/db.js';
+import { donationBody } from './helpers/factories.js';
 import app from '../src/app.js';
 import { User } from '../src/models/User.js';
 
@@ -241,5 +242,31 @@ describe('Auth security (CSRF + strict bodies)', () => {
     const { request } = createClient();
     assert.equal((await request('POST', '/auth/refresh', { foo: 1 })).status, 400);
     assert.equal((await request('POST', '/auth/login', { email: 'asha@ngo.org', password: 'x', admin: true })).status, 400);
+  });
+});
+
+describe('Task 1: new donors can post, NGOs wait for an admin', () => {
+  it('a newly registered donor is VERIFIED and can post a donation straight away', async () => {
+    const client = createClient();
+    const res = await client.request('POST', '/auth/register', donorBody({ email: 'fresh.donor@cafe.com' }));
+    assert.equal(res.status, 201);
+    assert.equal(res.body.data.user.verificationStatus, 'VERIFIED');
+    assert.ok(res.body.data.user.verifiedAt);
+
+    const post = await client.request('POST', '/donor/donations', donationBody());
+    assert.equal(post.status, 201, JSON.stringify(post.body).slice(0, 300));
+  });
+
+  it('a newly registered NGO stays PENDING (needs admin approval)', async () => {
+    const { request } = createClient();
+    const res = await request('POST', '/auth/register', ngoBody({ email: 'fresh@ngo.org' }));
+    assert.equal(res.status, 201);
+    assert.equal(res.body.data.user.verificationStatus, 'PENDING');
+  });
+
+  it('role or verificationStatus cannot be sent at signup (400)', async () => {
+    const { request } = createClient();
+    const res = await request('POST', '/auth/register', ngoBody({ email: 'cheat@ngo.org', verificationStatus: 'VERIFIED' }));
+    assert.equal(res.status, 400);
   });
 });

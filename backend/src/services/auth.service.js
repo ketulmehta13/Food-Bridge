@@ -1,5 +1,6 @@
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
+import { USER_TYPES, VERIFICATION_STATUS } from '../constants/index.js';
 import { toPoint } from '../utils/geo.js';
 import {
   signAccessToken,
@@ -28,9 +29,15 @@ const issueTokens = async (user, { isLogin = false } = {}) => {
 export const register = async (data) => {
   const { location, ...rest } = data;
 
+  // Task 1: donors can post food right after signing up, so they are VERIFIED at signup
+  // until email verification (task 15) replaces this. NGOs stay PENDING until an admin
+  // approves them (admin verification, task 3).
+  const isDonor = rest.userType === USER_TYPES.DONOR;
+
   const user = await User.create({
     ...rest,
     ...(location && { location: toPoint(location.lat, location.lng) }),
+    ...(isDonor && { verificationStatus: VERIFICATION_STATUS.VERIFIED, verifiedAt: new Date() }),
   });
 
   const tokens = await issueTokens(user, { isLogin: true });

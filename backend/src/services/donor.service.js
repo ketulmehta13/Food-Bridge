@@ -171,6 +171,8 @@ export const listMyDonations = async (donorId, { page, limit, status, sort }) =>
 /**
  * One of the donor's own donations with the claimer's contact (only once claimed)
  * and the claim history timeline. Missing and not-yours both return 404.
+ * The claimer's _id is included only while the donor can already see that NGO, so the
+ * donor can report it (Task 5). Past claimers stay hidden.
  *
  * @param {string} donorId
  * @param {string} donationId
@@ -199,7 +201,12 @@ export const getMyDonation = async (donorId, donationId) => {
   const pickupOtp = donation.status === DONATION_STATUS.CLAIMED ? getOtpStatus(donation) : null;
   const json = donation.toJSON();
   json.claimedBy = claimer?.name
-    ? { name: claimer.name, phone: claimer.phone ?? null, orgName: claimer.ngoProfile?.orgName ?? null }
+    ? {
+        _id: String(claimer._id),
+        name: claimer.name,
+        phone: claimer.phone ?? null,
+        orgName: claimer.ngoProfile?.orgName ?? null,
+      }
     : null;
 
   return { donation: json, history, pickupOtp };

@@ -1,11 +1,14 @@
 import Card from '@/components/ui/Card.jsx';
+import ReportButton from '@/components/shared/ReportButton.jsx';
+import { REPORT_TARGET_TYPES } from '@/constants/index.js';
 import { formatDateTime } from '@/utils/format.js';
 
 /**
- * Who claimed the food. The API only sends this once the donation is claimed, and only
- * the NGO's name, organisation and phone (nothing else about the NGO).
+ * Who claimed the food. The API only sends this while the donation is claimed / picked up /
+ * distributed, and only the NGO's id, name, organisation and phone. "Report NGO" lets the
+ * donor tell the FoodBridge team about a problem with this NGO (late, rude, unsafe...).
  */
-export default function ClaimingNgoCard({ claimedBy, claimedAt }) {
+export default function ClaimingNgoCard({ donationId, claimedBy, claimedAt }) {
   if (!claimedBy) return null;
   const phone = claimedBy.phone;
   return (
@@ -21,6 +24,17 @@ export default function ClaimingNgoCard({ claimedBy, claimedAt }) {
         </a>
       ) : (
         <p className="mt-1 text-sm text-gray-500">No phone number shared.</p>
+      )}
+      {claimedBy._id && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
+          <p className="text-sm text-gray-600">Problem with this NGO? Tell the FoodBridge team privately.</p>
+          <ReportButton
+            targetType={REPORT_TARGET_TYPES.USER}
+            donationId={donationId}
+            targetUserId={claimedBy._id}
+            label="Report NGO"
+          />
+        </div>
       )}
     </Card>
   );

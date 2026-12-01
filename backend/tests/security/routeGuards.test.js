@@ -69,8 +69,9 @@ describe('route security guards', () => {
 
   it('upload routes check ownership/state BEFORE reading the files', () => {
     for (const r of ROUTES.filter((x) => has(x, 'upload'))) {
-      assert.ok(indexOf(r, 'preCheck:editableDonation') !== -1, `${name(r)} has no pre-check`);
-      assert.ok(indexOf(r, 'preCheck:editableDonation') < indexOf(r, 'upload'), name(r));
+      const pre = r.chain.findIndex((m) => m.startsWith('preCheck:'));
+      assert.ok(pre !== -1, `${name(r)} has no pre-check`);
+      assert.ok(pre < indexOf(r, 'upload'), name(r));
     }
   });
 
@@ -106,5 +107,19 @@ describe('admin and report routers', () => {
     const chains = routerChains('/reports');
     assert.equal(chains.length, 1);
     assert.deepEqual(chains[0].slice(0, 3), ['protect', 'loadCurrentUser', 'csrfGuard']);
+  });
+
+  it('every /api/reports route: donors and NGOs only, validated; writes rate limited', () => {
+    const reports = ROUTES.filter((x) => x.path.startsWith('/api/reports'));
+    assert.equal(reports.length, 3);
+    for (const r of reports) {
+      assert.ok(indexOf(r, 'requireUserType') > indexOf(r, 'csrfGuard'), `${name(r)} requireUserType`);
+      assert.ok(has(r, 'validate'), `${name(r)} validate`);
+      if (r.method !== 'GET') assert.ok(has(r, 'limiter:report'), `${name(r)} limiter`);
+    }
+    const create = reports.find((x) => x.method === 'POST' && x.path === '/api/reports/');
+    assert.ok(create, 'POST /api/reports/ exists');
+    assert.ok(indexOf(create, 'requireVerified') !== -1 && indexOf(create, 'requireVerified') < indexOf(create, 'limiter:report'));
+    assert.ok(indexOf(create, 'requireJson') < indexOf(create, 'validate'));
   });
 });

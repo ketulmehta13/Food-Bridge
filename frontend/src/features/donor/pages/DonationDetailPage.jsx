@@ -132,7 +132,7 @@ export default function DonationDetailPage() {
         )}
       </Card>
 
-      <ClaimingNgoCard claimedBy={d.claimedBy} claimedAt={d.claimedAt} />
+      <ClaimingNgoCard donationId={d._id} claimedBy={d.claimedBy} claimedAt={d.claimedAt} />
 
       <Card title="Details">
         <dl>

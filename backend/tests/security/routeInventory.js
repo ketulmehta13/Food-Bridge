@@ -15,6 +15,8 @@ import {
 import { publicImpactLimiter } from '../../src/middlewares/impactLimits.middleware.js';
 import { adminWriteLimiter } from '../../src/middlewares/admin.middleware.js';
 import { loadMyEditableDonation } from '../../src/controllers/donor.controller.js';
+import { reportLimiter, reportEvidenceUpload } from '../../src/middlewares/reportLimits.middleware.js';
+import { checkEvidenceAllowed } from '../../src/controllers/report.controller.js';
 
 export const AUDITED_MOUNTS = ['/donor', '/notifications', '/impact', '/admin', '/reports'];
 
@@ -39,6 +41,9 @@ const KNOWN = new Map([
   [publicImpactLimiter, 'limiter:publicImpact'],
   [adminWriteLimiter, 'limiter:adminWrite'],
   [loadMyEditableDonation, 'preCheck:editableDonation'],
+  [reportLimiter, 'limiter:report'],
+  [reportEvidenceUpload, 'upload'],
+  [checkEvidenceAllowed, 'preCheck:reportEvidence'],
 ]);
 
 /** Name a middleware: exact match for exported ones, fingerprint for factory-made closures. */

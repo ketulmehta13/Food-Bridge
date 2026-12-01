@@ -23,6 +23,8 @@ import {
 } from '../../src/middlewares/donorLimits.middleware.js';
 import { resetPublicImpactLimiter, PUBLIC_IMPACT_LIMIT } from '../../src/middlewares/impactLimits.middleware.js';
 import { adminWriteLimiter, ADMIN_RATE_LIMITS } from '../../src/middlewares/admin.middleware.js';
+import { reportLimiter, REPORT_RATE_LIMIT } from '../../src/middlewares/reportLimits.middleware.js';
+import { Report } from '../../src/models/Report.js';
 import {
   ROLES,
   USER_TYPES,
@@ -79,6 +81,10 @@ const FIXTURES = {
     body: { reason: 'Attack sweep baseline' },
   }),
   'PATCH /api/admin/users/:id/restore': () => ({ as: 'admin', id: String(ctx.users.inactive._id), body: {} }),
+  // ---- Reports (Jay) ----
+  'POST /api/reports/': () => ({ body: { ...ctx.reportBody, reason: 'MISBEHAVIOUR' } }),
+  'POST /api/reports/:id/evidence': () => ({ id: ctx.reportA, files: [JPEG], field: 'evidence' }),
+  'GET /api/reports/mine': () => ({ query: 'page=1&limit=10' }),
 };
 
 const key = (r) => `${r.method} ${r.path}`;
@@ -92,6 +98,7 @@ const resetLimits = async () => {
   for (const u of Object.values(ctx.users)) {
     for (const l of [createDonationLimiter, photoUploadLimiter, otpLimiter, writeLimiter]) await l.resetKey(`user:${u._id}`);
     await adminWriteLimiter.resetKey(`admin-write:${u._id}`);
+    await reportLimiter.resetKey(`report:${u._id}`);
   }
   resetPublicImpactLimiter();
 };
@@ -121,7 +128,7 @@ const send = async (route, opts = {}) => {
   const files = 'files' in opts ? opts.files : base.files;
   if (files && !('body' in opts) && !opts.contentType) {
     for (const [k, v] of Object.entries(opts.fields ?? {})) req = req.field(k, typeof v === 'string' ? v : JSON.stringify(v));
-    for (const f of files) req = req.attach('photos', f, { filename: 'food.jpg', contentType: 'image/jpeg' });
+    for (const f of files) req = req.attach(base.field ?? 'photos', f, { filename: 'food.jpg', contentType: 'image/jpeg' });
   } else {
     const body = 'body' in opts ? opts.body : base.body;
     if (opts.contentType) req = req.set('Content-Type', opts.contentType);
@@ -146,6 +153,7 @@ const snapshot = async () => {
     notif: JSON.stringify(await Notification.findById(ctx.notifA).lean()),
     users: JSON.stringify(await User.find().select('+password role userType verificationStatus isActive').sort({ _id: 1 }).lean()),
     donations: await Donation.countDocuments(),
+    reports: JSON.stringify(await Report.find().sort({ _id: 1 }).lean()),
     uploads: ctx.storage.uploadCalls,
   };
 };
@@ -173,6 +181,10 @@ describe('attack sweep over every route', () => {
       .attach('photos', JPEG, { filename: 'a.jpg', contentType: 'image/jpeg' });
     ctx.photoId = up.body.data.photos[0]._id;
     await generatePickupOtp(donorA._id, ctx.dClaimed);
+    // donorA reports the NGO that claimed dClaimed (an open report, no evidence yet).
+    ctx.reportBody = { targetType: 'USER', donationId: ctx.dClaimed, targetUserId: String(ngo._id), reason: 'NO_SHOW', description: 'The NGO did not come at the agreed time.' };
+    const rep = await request(app).post('/api/reports').set(authHeaders(donorA)).send(ctx.reportBody);
+    ctx.reportA = rep.body.data._id;
     ctx.notifA = String((await Notification.create({ user: donorA._id, type: T.GENERAL, title: 'A', message: 'for A' }))._id);
     await Notification.create({ user: donorB._id, type: T.GENERAL, title: 'B', message: 'for B' });
     ctx.storage.uploadCalls = 0;
@@ -341,6 +353,7 @@ describe('attack sweep over every route', () => {
           : r.chain.includes('limiter:otp') ? DONOR_RATE_LIMITS.OTP_GENERATE.limit
             : r.chain.includes('limiter:write') ? DONOR_RATE_LIMITS.WRITE.limit
             : r.chain.includes('limiter:adminWrite') ? ADMIN_RATE_LIMITS.WRITE.limit
+            : r.chain.includes('limiter:report') ? REPORT_RATE_LIMIT.limit
             : PUBLIC_IMPACT_LIMIT.limit;
     for (const r of limited) {
       await resetLimits();

@@ -13,6 +13,7 @@ const notificationSchema = new mongoose.Schema({
   message: { type: String, required: true, trim: true, maxlength: 500 },
   data: {
     donationId: { type: mongoose.Schema.Types.ObjectId, ref: 'Donation' },
+    reportId: { type: mongoose.Schema.Types.ObjectId, ref: 'Report' }, // REPORT_NEW (admins)
   },
   isRead: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },

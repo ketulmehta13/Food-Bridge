@@ -1,0 +1,64 @@
+/*
+ * Map styles, loaded only with the lazy map chunk (imported by the map components, not index.css).
+ * Everything is scoped to .fb-map so nothing leaks into the rest of the app.
+ * Controls, popups and attribution use the theme tokens (light + dark).
+ */
+.fb-map .leaflet-container {
+  font-family: inherit;
+  background: var(--surface);
+  outline-offset: 2px;
+}
+
+.fb-map .leaflet-bar,
+.fb-map .leaflet-bar a {
+  background: var(--card);
+  color: var(--text);
+  border-color: var(--line);
+}
+.fb-map .leaflet-bar a:hover,
+.fb-map .leaflet-bar a:focus-visible {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.fb-map .leaflet-popup-content-wrapper,
+.fb-map .leaflet-popup-tip {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.2);
+}
+.fb-map .leaflet-popup-content {
+  margin: 10px 14px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+.fb-map .leaflet-popup-close-button {
+  color: var(--muted);
+}
+
+.fb-map .leaflet-control-attribution {
+  background: color-mix(in srgb, var(--card) 85%, transparent);
+  color: var(--muted);
+}
+.fb-map .leaflet-control-attribution a {
+  color: var(--accent-ink);
+}
+
+/* SVG pins: no default white box behind the divIcon. */
+.fb-map .fb-pin {
+  background: none;
+  border: none;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35));
+}
+
+/* Service-radius circle (MapView). */
+.fb-map .fb-radius {
+  stroke: var(--accent);
+  fill: var(--accent);
+  fill-opacity: 0.08;
+}
+
+/* Dark mode: dim the bright tiles a little; markers and controls are not filtered. */
+.dark .fb-map .leaflet-tile-pane {
+  filter: brightness(0.72) contrast(1.1) saturate(0.85);
+}

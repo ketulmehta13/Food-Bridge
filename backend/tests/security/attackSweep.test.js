@@ -81,6 +81,12 @@ const FIXTURES = {
     body: { reason: 'Attack sweep baseline' },
   }),
   'PATCH /api/admin/users/:id/restore': () => ({ as: 'admin', id: String(ctx.users.inactive._id), body: {} }),
+  // ---- Admin reports queue (Jay) ----
+  'GET /api/admin/reports': () => ({ as: 'admin', query: 'status=OPEN&sort=newest' }),
+  'GET /api/admin/reports/:id': () => ({ as: 'admin', id: ctx.reportA }),
+  'PATCH /api/admin/reports/:id/review': () => ({ as: 'admin', id: ctx.reportA, body: {} }),
+  'PATCH /api/admin/reports/:id/resolve': () => ({ as: 'admin', id: ctx.reportA, body: { note: 'Attack sweep baseline', action: 'NONE' } }),
+  'PATCH /api/admin/reports/:id/dismiss': () => ({ as: 'admin', id: ctx.reportA, body: { note: 'Attack sweep baseline' } }),
   // ---- Reports (Jay) ----
   'POST /api/reports/': () => ({ body: { ...ctx.reportBody, reason: 'MISBEHAVIOUR' } }),
   'POST /api/reports/:id/evidence': () => ({ id: ctx.reportA, files: [JPEG], field: 'evidence' }),

@@ -3,7 +3,7 @@ import Input from '@/components/ui/Input.jsx';
 import Select from '@/components/ui/Select.jsx';
 import Button from '@/components/ui/Button.jsx';
 import Card from '@/components/ui/Card.jsx';
-import LocationField from '@/components/shared/LocationField.jsx';
+import LocationPicker from '@/components/shared/LocationPicker.jsx';
 import { FOOD_TYPES, FOOD_CATEGORIES, FOOD_UNITS, DONATION_LIMITS } from '@/constants/index.js';
 import { formatDateTime, formatTime, toOptions } from '@/utils/format.js';
 import { SAFETY_CHECKS } from '../donor.constants.js';
@@ -209,9 +209,9 @@ export default function DonationForm({
       </Section>
 
       <Section title="3. Where?" subtitle="NGOs near this point are alerted. Your full address is shared only with the NGO that claims it.">
-        <LocationField
+        <LocationPicker
           label="Pickup location"
-          hint="Use your current location, or type the coordinates."
+          hint="Tap the map or drag the pin. You can also use your current location or type the numbers."
           value={{ lat: form.lat, lng: form.lng }}
           onChange={({ lat, lng }) => setForm((f) => ({ ...f, lat, lng }))}
           error={locationError}

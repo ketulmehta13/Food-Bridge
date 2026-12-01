@@ -28,6 +28,7 @@ const resolutionSchema = new mongoose.Schema(
     action: { type: String, trim: true, maxlength: 50 },
     by: { type: ObjectId, ref: 'User' },
     at: Date,
+    alreadySuspended: Boolean, // SUSPEND_USER on a user who was already suspended
   },
   { _id: false }
 );

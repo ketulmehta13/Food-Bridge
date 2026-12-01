@@ -74,3 +74,13 @@ export const loginSchema = z.strictObject({
   email,
   password: z.string().min(1, 'Password is required'),
 });
+
+// ---- Email verification (task 15) ----
+
+/** POST /api/auth/verify-email: the 64-hex token from the link. */
+export const verifyEmailSchema = z.strictObject({
+  token: z.string().regex(/^[a-f0-9]{64}$/, 'This link is not valid'),
+});
+
+/** POST /api/auth/resend-verification */
+export const resendVerificationSchema = z.strictObject({ email });

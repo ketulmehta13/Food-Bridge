@@ -1,9 +1,21 @@
 import { Router } from 'express';
-import { register, login, refresh, logout } from '../controllers/auth.controller.js';
+import {
+  register,
+  login,
+  refresh,
+  logout,
+  verifyEmail,
+  resendVerification,
+} from '../controllers/auth.controller.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import { csrfGuard, requireJson } from '../middlewares/csrf.middleware.js';
 import { authLimiter, sessionLimiter } from '../middlewares/rateLimit.middleware.js';
-import { registerSchema, loginSchema } from '../validators/auth.validator.js';
+import {
+  registerSchema,
+  loginSchema,
+  verifyEmailSchema,
+  resendVerificationSchema,
+} from '../validators/auth.validator.js';
 import { emptyBody } from '../validators/common.validators.js';
 
 // Auth routes, mounted at /api/auth. Owner: Ketul.
@@ -19,5 +31,15 @@ router.post('/login', authLimiter, requireJson, validate({ body: loginSchema }),
 router.post('/refresh', sessionLimiter, requireJson, validate({ body: emptyBody }), refresh);
 // Works even if the access token has expired.
 router.post('/logout', sessionLimiter, requireJson, validate({ body: emptyBody }), logout);
+
+// Email verification (task 15): the link from the email, and "send me a new link".
+router.post('/verify-email', authLimiter, requireJson, validate({ body: verifyEmailSchema }), verifyEmail);
+router.post(
+  '/resend-verification',
+  authLimiter,
+  requireJson,
+  validate({ body: resendVerificationSchema }),
+  resendVerification
+);
 
 export default router;

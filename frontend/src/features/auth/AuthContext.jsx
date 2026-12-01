@@ -46,7 +46,8 @@ export function AuthProvider({ children }) {
   const register = useCallback(async (data) => {
     const res = await api.post('/auth/register', data);
     setUser(res.data.data.user);
-    return res.data.data.user;
+    // emailVerificationRequired: the server emailed a link to confirm the address (task 15).
+    return { ...res.data.data.user, emailVerificationRequired: Boolean(res.data.data.emailVerificationRequired) };
   }, []);
 
   const logout = useCallback(async () => {

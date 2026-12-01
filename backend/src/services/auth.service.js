@@ -2,6 +2,7 @@ import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { ROLES, USER_TYPES, VERIFICATION_STATUS } from '../constants/index.js';
 import { toPoint } from '../utils/geo.js';
+import { isEmailVerificationRequired, sendVerificationLink } from './emailVerification.service.js';
 import {
   signAccessToken,
   signRefreshToken,
@@ -29,19 +30,21 @@ const issueTokens = async (user, { isLogin = false } = {}) => {
 export const register = async (data) => {
   const { location, ...rest } = data;
 
-  // Task 1: donors can post food right after signing up, so they are VERIFIED at signup
-  // until email verification (task 15) replaces this. NGOs stay PENDING until an admin
-  // approves them (admin verification, task 3).
-  const isDonor = rest.userType === USER_TYPES.DONOR;
+  // Task 15: when email can be sent, a donor stays PENDING until they click the link in the
+  // verification email. Without SMTP (fallback) donors are VERIFIED at signup as before (task 1),
+  // so nobody gets stuck. NGOs always stay PENDING until an admin approves them (task 3).
+  const emailVerificationRequired = isEmailVerificationRequired();
+  const autoVerifyDonor = rest.userType === USER_TYPES.DONOR && !emailVerificationRequired;
 
   const user = await User.create({
     ...rest,
     ...(location && { location: toPoint(location.lat, location.lng) }),
-    ...(isDonor && { verificationStatus: VERIFICATION_STATUS.VERIFIED, verifiedAt: new Date() }),
+    ...(autoVerifyDonor && { verificationStatus: VERIFICATION_STATUS.VERIFIED, verifiedAt: new Date() }),
   });
 
   const tokens = await issueTokens(user, { isLogin: true });
-  return { user, ...tokens };
+  await sendVerificationLink(user); // email, or the dev console; never throws
+  return { user, emailVerificationRequired, ...tokens };
 };
 
 // Check email + password and log the user in.

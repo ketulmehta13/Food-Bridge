@@ -1,4 +1,5 @@
 import * as authService from '../services/auth.service.js';
+import * as emailVerification from '../services/emailVerification.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import {
@@ -22,9 +23,9 @@ const clearAuthCookies = (res) => {
 
 // POST /api/auth/register
 export const register = asyncHandler(async (req, res) => {
-  const { user, ...tokens } = await authService.register(req.body);
+  const { user, emailVerificationRequired, ...tokens } = await authService.register(req.body);
   setAuthCookies(res, tokens);
-  ApiResponse.send(res, 201, { user }, 'Account created');
+  ApiResponse.send(res, 201, { user, emailVerificationRequired }, 'Account created');
 });
 
 // POST /api/auth/login
@@ -51,4 +52,21 @@ export const logout = asyncHandler(async (req, res) => {
   await authService.logout(req.cookies[COOKIE_NAMES.REFRESH]);
   clearAuthCookies(res);
   ApiResponse.send(res, 200, null, 'Logged out');
+});
+
+// POST /api/auth/verify-email { token } - the link from the verification email (task 15).
+export const verifyEmail = asyncHandler(async (req, res) => {
+  const { user } = await emailVerification.verifyEmail(req.body.token);
+  ApiResponse.send(
+    res,
+    200,
+    { userType: user.userType ?? null, verificationStatus: user.verificationStatus },
+    'Email verified'
+  );
+});
+
+// POST /api/auth/resend-verification { email } - same answer whether or not the account exists.
+export const resendVerification = asyncHandler(async (req, res) => {
+  await emailVerification.resendVerification(req.body.email);
+  ApiResponse.send(res, 200, null, 'If this account still needs it, a new link has been sent.');
 });

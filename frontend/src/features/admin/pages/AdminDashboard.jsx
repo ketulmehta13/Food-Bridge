@@ -40,6 +40,50 @@ function Stat({ to, label: text, value, hint, attention = false }) {
   );
 }
 
+const RUN_STATUS_TEXT = { DONE: 'Finished', RUNNING: 'Running now', FAILED: 'Failed' };
+
+/** "2026-11" -> "November 2026". */
+const monthName = (month) => {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+};
+
+/** The last monthly leaderboard / impact digest run (task 14). */
+function MonthlyRunCard({ run }) {
+  return (
+    <Card title="Monthly impact digests" subtitle="Leaderboard thank-yous and impact summaries, sent at 06:00 on the 1st (India time).">
+      {!run ? (
+        <p className="text-sm text-gray-600">No monthly run yet.</p>
+      ) : (
+        <>
+          <p className="text-sm text-gray-900">
+            <b>{monthName(run.month)}</b> · {RUN_STATUS_TEXT[run.status] ?? run.status}
+            {run.finishedAt && <span className="text-gray-600"> · {formatDateTime(run.finishedAt)}</span>}
+          </p>
+          {run.status === 'FAILED' && run.error && <p className="mt-1 text-sm text-red-700">Error: {run.error}</p>}
+          {run.stats && (
+            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
+              {[
+                ['Top performers thanked', run.stats.topNotified],
+                ['Impact digests', run.stats.digestsSent],
+                ['Emails sent', run.stats.emailsSent],
+                ['Emails failed', run.stats.emailsFailed],
+                ['Skipped (already sent)', run.stats.skippedAlreadySent],
+                ['Admins notified', run.stats.adminsNotified],
+              ].map(([term, value]) => (
+                <div key={term} className="flex justify-between gap-2 border-b border-gray-100 py-1">
+                  <dt className="text-gray-600">{term}</dt>
+                  <dd className="font-medium tabular-nums text-gray-900">{value ?? 0}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
+
 const StatSkeleton = () => <div className="h-28 animate-pulse rounded-lg bg-gray-100" aria-hidden />;
 
 export default function AdminDashboard() {
@@ -117,6 +161,8 @@ export default function AdminDashboard() {
           )}
         </Card>
       </div>
+
+      {o && <MonthlyRunCard run={o.lastMonthlyRun} />}
 
       <Card title="Recent admin actions" action={<Link to="/admin/analytics" className="text-sm font-medium text-brand-dark underline">See analytics</Link>}>
         {loading && !o && <div className="h-32 animate-pulse rounded-md bg-gray-100" aria-hidden />}

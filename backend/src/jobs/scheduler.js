@@ -23,16 +23,22 @@ let handles = [];
  * @param {string} job.name      unique name, used in logs
  * @param {string} job.schedule  cron expression, e.g. '*\/5 * * * *' (every 5 minutes)
  * @param {() => Promise<object>|object} job.task  the work; its return value is logged
+ * @param {string} [job.timezone] IANA zone for the schedule, e.g. 'Asia/Kolkata'
+ *                                (optional; default = the server's time zone, as before)
  */
-export const registerJob = ({ name, schedule, task }) => {
+export const registerJob = ({ name, schedule, task, timezone }) => {
   if (!name || typeof task !== 'function') throw new Error('registerJob: name and task are required');
   if (jobs.has(name)) throw new Error(`registerJob: "${name}" is already registered`);
   if (!cron.validate(schedule)) throw new Error(`registerJob: invalid cron schedule "${schedule}"`);
-  jobs.set(name, { name, schedule, task, running: false });
+  if (timezone !== undefined && (typeof timezone !== 'string' || !timezone)) {
+    throw new Error('registerJob: timezone must be a non-empty string');
+  }
+  jobs.set(name, { name, schedule, task, timezone, running: false });
 };
 
 /** Registered jobs (for tests / diagnostics). */
-export const listJobs = () => [...jobs.values()].map(({ name, schedule }) => ({ name, schedule }));
+export const listJobs = ({ details = false } = {}) =>
+  [...jobs.values()].map(({ name, schedule, timezone }) => (details ? { name, schedule, timezone: timezone ?? null } : { name, schedule }));
 
 /**
  * Run a registered job once, with the overlap guard, error catching and logging.
@@ -70,8 +76,8 @@ export const runJobNow = async (name) => {
 export const startJobs = ({ nodeEnv = env.NODE_ENV, enabled = env.ENABLE_JOBS } = {}) => {
   if (nodeEnv === 'test' || !enabled) return [];
   stopJobs();
-  handles = [...jobs.values()].map(({ name, schedule }) => {
-    const task = cron.schedule(schedule, () => runJobNow(name), { name });
+  handles = [...jobs.values()].map(({ name, schedule, timezone }) => {
+    const task = cron.schedule(schedule, () => runJobNow(name), { name, ...(timezone && { timezone }) });
     return { name, stop: () => task.stop() };
   });
   if (handles.length) {

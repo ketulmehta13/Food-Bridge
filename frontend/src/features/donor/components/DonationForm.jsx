@@ -309,6 +309,21 @@ export default function DonationForm({
             error={errors.notes}
           />
         </div>
+        <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-md border border-gray-200 p-3">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-5 w-5 shrink-0 accent-brand"
+            checked={Boolean(form.autoApprovePartial)}
+            onChange={() => setForm((f) => ({ ...f, autoApprovePartial: !f.autoApprovePartial }))}
+          />
+          <span>
+            <span className="block text-sm font-medium text-gray-900">Let NGOs take part of this food without asking me</span>
+            <span className="block text-xs text-gray-600">
+              An NGO can ask for only some of the items (for example 2 of 10 pizzas). Tick this to approve such requests
+              automatically; otherwise you approve or reject each one.
+            </span>
+          </span>
+        </label>
       </Section>
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

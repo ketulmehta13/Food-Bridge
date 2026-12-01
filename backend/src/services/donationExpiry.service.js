@@ -3,6 +3,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { DONATION_STATUS } from '../constants/index.js';
 import { transitionDonation } from './donationStatus.service.js';
 import * as donationEvents from './donationEvents.service.js';
+import { expireClaimRequests } from './claimRequest.service.js';
 
 // Expire AVAILABLE donations whose best-before time has passed. Run by the expireDonations job.
 // Time comes only from the server clock (or `now` injected by tests); no client input.
@@ -12,9 +13,10 @@ import * as donationEvents from './donationEvents.service.js';
  * @param {Date} [opts.now=new Date()]   the cut-off time
  * @param {number} [opts.batchSize=200]  donations per query
  * @param {number} [opts.maxBatches=20]  safety cap per run (the next run continues)
- * @returns {Promise<{ expired: number, skipped: number, failed: number, durationMs: number }>}
+ * @returns {Promise<{ expired: number, skipped: number, failed: number, requestsExpired: number, durationMs: number }>}
  *   expired: moved to EXPIRED; skipped: changed by someone else first (e.g. claimed);
- *   failed: could not be expired, or expired but the donor alert failed
+ *   failed: could not be expired, or expired but the donor alert failed;
+ *   requestsExpired: part requests (claimRequest.service) the donor did not answer in time
  */
 export const runExpireDonations = async ({ now = new Date(), batchSize = 200, maxBatches = 20 } = {}) => {
   const started = Date.now();
@@ -60,5 +62,13 @@ export const runExpireDonations = async ({ now = new Date(), batchSize = 200, ma
     }
   }
 
-  return { ...result, durationMs: Date.now() - started };
+  // Unanswered part requests run out too (same job, so jobs/index.js stays unchanged).
+  let requestsExpired = 0;
+  try {
+    requestsExpired = await expireClaimRequests({ now });
+  } catch (err) {
+    console.error(`Expiry of part requests failed: ${err.message}`);
+  }
+
+  return { ...result, requestsExpired, durationMs: Date.now() - started };
 };

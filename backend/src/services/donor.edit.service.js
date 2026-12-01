@@ -12,6 +12,7 @@ import {
   toAddress,
 } from './donor.service.js';
 import * as donationEvents from './donationEvents.service.js';
+import { closePendingRequests } from './claimRequest.service.js';
 
 // Donor edit + cancel logic. Owner: Jay. Split from donor.service.js (file size).
 
@@ -24,6 +25,7 @@ const EDITABLE_SCALARS = Object.freeze([
   'preparedAt',
   'bestBefore',
   'contactPhone',
+  'autoApprovePartial',
 ]);
 /** Optional text fields: an empty value in an edit clears them. */
 const CLEARABLE_TEXT = Object.freeze(['allergenInfo', 'notes']);
@@ -103,6 +105,9 @@ export const updateMyDonation = async (donorId, donationId, changes) => {
     if (!stillThere) throw ApiError.notFound('Donation not found');
     throw ApiError.conflict('Donation changed, reload and retry');
   }
+
+  // Open part requests point at item positions and quantities; new items make them stale.
+  if (changes.items) await closePendingRequests(donationId, 'The donor changed the food items');
 
   return getMyDonation(donorId, donationId);
 };

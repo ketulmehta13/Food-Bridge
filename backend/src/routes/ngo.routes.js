@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { protect, requireUserType, requireVerified } from '../middlewares/auth.middleware.js';
 import { loadCurrentUser } from '../middlewares/currentUser.middleware.js';
-import { csrfGuard, requireJson } from '../middlewares/csrf.middleware.js';
+import { csrfGuard, requireJson, rejectBody } from '../middlewares/csrf.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
-import { idParam, emptyBody } from '../validators/common.validators.js';
+import { idParam, emptyBody, emptyQuery } from '../validators/common.validators.js';
 import {
   updateNgoProfileBody,
   nearbyDonationsQuery,
@@ -20,7 +20,10 @@ import {
   ngoUploadLimiter,
 } from '../middlewares/ngoUploads.middleware.js';
 import { pickupOtpLimiter } from '../middlewares/ngoLimits.middleware.js';
+import { claimRequestLimiter } from '../middlewares/claimRequestLimits.middleware.js';
+import { createClaimRequestBody, myClaimRequestsQuery } from '../validators/claimRequest.validators.js';
 import * as ngo from '../controllers/ngo.controller.js';
+import * as claimRequests from '../controllers/claimRequest.controller.js';
 import { USER_TYPES } from '../constants/index.js';
 
 // NGO feature routes, mounted at /api/ngo. Owner: Ketul.
@@ -74,6 +77,25 @@ router.post(
   ngo.confirmPickup
 );
 router.get('/claims', validate({ query: myClaimsQuery }), ngo.listMyClaims);
+
+// ---- Part requests (added by Jay, agreed with Ketul): ask the donor for part of the food ----
+router.post(
+  '/donations/:id/requests',
+  requireVerified,
+  claimRequestLimiter,
+  requireJson,
+  validate({ params: idParam, query: emptyQuery, body: createClaimRequestBody }),
+  claimRequests.createRequest
+);
+router.get('/requests', validate({ query: myClaimRequestsQuery }), claimRequests.listMyRequests);
+// Withdrawing is allowed even if verification was withdrawn.
+router.delete(
+  '/requests/:id',
+  claimRequestLimiter,
+  rejectBody,
+  validate({ params: idParam, query: emptyQuery }),
+  claimRequests.withdrawRequest
+);
 
 // ---- Distribution (only the NGO that picked the food up) ----
 router.post(

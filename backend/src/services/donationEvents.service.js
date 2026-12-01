@@ -2,6 +2,7 @@ import { User } from '../models/User.js';
 import { emitToUser } from '../sockets/emitter.js';
 import { notify, notifyMany } from './notification.service.js';
 import { recordImpact } from './impact.service.js';
+import { closePendingRequests } from './claimRequest.service.js';
 import {
   ROLES,
   USER_TYPES,
@@ -123,6 +124,7 @@ export const created = safely('created', async (donation) => {
  * the donor is told too (in-app, live, email). The admin is never named.
  */
 export const cancelled = safely('cancelled', async (donation, { previousStatus, claimedBy, reason, byAdmin = false } = {}) => {
+  await closePendingRequests(donation._id, 'The donation was cancelled');
   if (previousStatus === DONATION_STATUS.CLAIMED && claimedBy) {
     await notify(
       claimedBy,
@@ -157,6 +159,7 @@ export const cancelled = safely('cancelled', async (donation, { previousStatus, 
 
 /** An NGO claimed (called by the NGO claim flow). Tell the donor; remove it from other feeds. */
 export const claimed = safely('claimed', async (donation) => {
+  await closePendingRequests(donation._id, 'Another NGO claimed all of this food');
   await notify(
     donation.donor,
     {
@@ -273,6 +276,7 @@ export const distributed = safely('distributed', async (donation) => {
  * Resolves false if the donor's notification could not be saved.
  */
 export const expired = safely('expired', async (donation) => {
+  await closePendingRequests(donation._id, 'The donation expired');
   const saved = await notify(
     donation.donor,
     {

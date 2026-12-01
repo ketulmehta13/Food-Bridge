@@ -133,7 +133,10 @@ export const removeDonationPhoto = async (donorId, donationId, photoId) => {
   }
 
   const removed = before.photos.find((p) => String(p._id) === String(photoId));
-  await deleteQuietly([removed.publicId]);
+  // Parts split off by an approved part request share the original's files: keep a file
+  // while any other donation still shows it.
+  const shared = await Donation.exists({ _id: { $ne: donationId }, 'photos.publicId': removed.publicId });
+  if (!shared) await deleteQuietly([removed.publicId]);
 
   return {
     photos: before.photos.filter((p) => String(p._id) !== String(photoId)).map(toPublicPhoto),

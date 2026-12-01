@@ -103,6 +103,8 @@ export const NOTIFICATION_TYPES = Object.freeze({
   REPORT_UPDATED: 'REPORT_UPDATED',
   PICKUP_REMINDER: 'PICKUP_REMINDER',
   MONTHLY_IMPACT: 'MONTHLY_IMPACT',
+  CLAIM_REQUEST_NEW: 'CLAIM_REQUEST_NEW', // an NGO asks for part of a donation (to the donor)
+  CLAIM_REQUEST_ANSWERED: 'CLAIM_REQUEST_ANSWERED', // approved / rejected / expired (to the NGO)
 });
 
 // Socket.io event names (server -> client only).
@@ -119,6 +121,21 @@ export const SOCKET_EVENTS = Object.freeze({
   VERIFICATION_UPDATED: 'verification:updated',
   REPORT_NEW: 'report:new',
   DONATION_EXPIRING_SOON: 'donation:expiringSoon',
+  CLAIM_REQUEST_NEW: 'claimRequest:new', // to the donor
+  CLAIM_REQUEST_UPDATED: 'claimRequest:updated', // to the NGO (and the donor's open page)
+});
+
+// Partial claims: an NGO asks for part of a donation, the donor approves (or it is auto-approved).
+export const CLAIM_REQUEST_STATUS = Object.freeze({
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  EXPIRED: 'EXPIRED',
+  WITHDRAWN: 'WITHDRAWN',
+});
+
+export const CLAIM_REQUEST_LIMITS = Object.freeze({
+  EXPIRES_MINUTES: 20, // an unanswered request expires (or earlier, when the pickup window ends)
 });
 
 // Business limits for NGOs. The server enforces all of these.

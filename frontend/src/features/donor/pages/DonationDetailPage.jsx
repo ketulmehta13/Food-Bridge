@@ -19,6 +19,7 @@ import CancelDonationBox from '../components/CancelDonationBox.jsx';
 import ExpiryCountdown from '../components/ExpiryCountdown.jsx';
 import { SkeletonCards } from '../components/Skeleton.jsx';
 import PickupPointCard from '../components/PickupPointCard.jsx';
+import PartRequestsCard from '../components/PartRequestsCard.jsx';
 
 // One of my donations (/donor/donations/:id): progress, details, photos, pickup code, history.
 // Reloads itself when this donation changes live (claimed, picked up, released...).
@@ -45,6 +46,7 @@ export default function DonationDetailPage() {
 
   const d = data?.donation;
   const history = data?.history ?? [];
+  const parts = data?.parts ?? [];
   const justPosted = params.get('new') === '1';
 
   // "Share OTP" links from the dashboard jump straight to the code panel.
@@ -114,6 +116,15 @@ export default function DonationDetailPage() {
 
       {error && <Alert tone="error">{error}</Alert>}
 
+      {d.parentDonation && (
+        <Alert tone="info">
+          This is the part an NGO asked for and you approved.{' '}
+          <Link to={`/donor/donations/${d.parentDonation}`} className="font-semibold underline">
+            Open the original donation
+          </Link>
+        </Alert>
+      )}
+
       {justPosted && available && (
         <Alert tone="success">
           Your food is posted and nearby NGOs are being alerted. <b>Add a photo or two</b> below so they can decide faster.{' '}
@@ -125,6 +136,29 @@ export default function DonationDetailPage() {
 
       {/* The pickup code is the one thing a donor needs when the volunteer arrives: keep it on top. */}
       {claimed && <PickupOtpPanel donationId={d._id} status={data.pickupOtp} onChanged={reload} />}
+
+      <PartRequestsCard
+        donationId={d._id}
+        available={available && new Date(d.pickupWindow?.end) > new Date()}
+        onChanged={reload}
+      />
+
+      {parts.length > 0 && (
+        <Card title="Given in parts" subtitle="Parts of this food you gave to NGOs that asked for some of it.">
+          <ul className="divide-y divide-gray-100 text-sm">
+            {parts.map((p) => (
+              <li key={p._id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <Link to={`/donor/donations/${p._id}`} className="font-medium text-brand-dark underline">
+                  {p.items.map((i) => `${i.quantity} ${label(i.unit).toLowerCase()} ${i.name}`).join(', ')}
+                </Link>
+                <span className="flex items-center gap-2 text-gray-600">
+                  {p.totalServings} servings <StatusBadge status={p.status} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <Card title="Progress">
         <StatusTimeline donation={d} />

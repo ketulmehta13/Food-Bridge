@@ -18,7 +18,9 @@ import {
   cancelDonationBody,
   photoParams,
 } from '../validators/donor.validators.js';
+import { rejectClaimRequestBody } from '../validators/claimRequest.validators.js';
 import * as donor from '../controllers/donor.controller.js';
+import * as claimRequests from '../controllers/claimRequest.controller.js';
 import { USER_TYPES } from '../constants/index.js';
 
 // Donor feature routes, mounted at /api/donor. Owner: Jay.
@@ -87,6 +89,29 @@ router.post(
   requireJson,
   validate({ params: idParam, query: emptyQuery, body: emptyBody }),
   donor.generateOtp
+);
+
+// ---- Part requests (an NGO asks for part of the food; the donor answers) ----
+router.get(
+  '/donations/:id/requests',
+  validate({ params: idParam, query: emptyQuery }),
+  claimRequests.listDonationRequests
+);
+router.patch(
+  '/requests/:id/approve',
+  requireVerified,
+  writeLimiter,
+  requireJson,
+  validate({ params: idParam, query: emptyQuery, body: emptyBody }),
+  claimRequests.approveRequest
+);
+router.patch(
+  '/requests/:id/reject',
+  requireVerified,
+  writeLimiter,
+  requireJson,
+  validate({ params: idParam, query: emptyQuery, body: rejectClaimRequestBody }),
+  claimRequests.rejectRequest
 );
 
 export default router;

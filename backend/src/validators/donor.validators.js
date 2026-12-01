@@ -72,6 +72,8 @@ export const createDonationBody = z.strictObject({
   }),
   allergenInfo: optionalText(300),
   notes: optionalText(500),
+  // Approve NGOs' requests for part of the food at once, without asking.
+  autoApprovePartial: z.boolean().optional(),
 });
 
 /**

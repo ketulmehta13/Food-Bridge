@@ -48,6 +48,7 @@ export const defaultForm = (user, now = Date.now()) => {
     safetyChecklist: Object.fromEntries(SAFETY_CHECKS.map(([key]) => [key, false])),
     allergenInfo: '',
     notes: '',
+    autoApprovePartial: false,
   };
 };
 
@@ -72,6 +73,7 @@ export const donationToForm = (d) => ({
   safetyChecklist: d.safetyChecklist,
   allergenInfo: d.allergenInfo ?? '',
   notes: d.notes ?? '',
+  autoApprovePartial: Boolean(d.autoApprovePartial),
 });
 
 // Numbers are sent as numbers (the API rejects numeric strings).
@@ -97,6 +99,7 @@ export const buildBody = (f, { forEdit = false } = {}) => ({
   ...(!forEdit && { safetyChecklist: f.safetyChecklist }),
   ...((forEdit || f.allergenInfo.trim()) && { allergenInfo: f.allergenInfo.trim() }),
   ...((forEdit || f.notes.trim()) && { notes: f.notes.trim() }),
+  autoApprovePartial: Boolean(f.autoApprovePartial),
 });
 
 /** Only the top-level fields of `next` that differ from `initial` (nested objects compared whole). */

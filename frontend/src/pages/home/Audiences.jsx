@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '@/features/auth/AuthContext.jsx';
 import { TickIcon } from './icons.jsx';
 import { container, linkButton } from './styles.js';
 
@@ -29,6 +30,9 @@ const AUDIENCES = [
 ];
 
 export default function Audiences() {
+  const { user, loading } = useAuth();
+  const showJoin = !loading && !user; // sign-up buttons are for visitors only
+
   return (
     <section aria-labelledby="audiences-title" className="py-12 sm:py-16">
       <div className={container}>
@@ -54,9 +58,11 @@ export default function Audiences() {
                   </li>
                 ))}
               </ul>
-              <Link to="/register" className={`${linkButton.primary} mt-6 self-start`}>
-                {a.cta}
-              </Link>
+              {showJoin && (
+                <Link to="/register" className={`${linkButton.primary} mt-6 self-start`}>
+                  {a.cta}
+                </Link>
+              )}
             </article>
           ))}
         </div>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '@/features/auth/AuthContext.jsx';
 import { getGlobalImpact } from './home.api.js';
 import useCountUp from './useCountUp.js';
 import useVisibleInterval from './useVisibleInterval.js';
@@ -81,6 +82,8 @@ export default function ImpactCounters() {
   useVisibleInterval(load, REFRESH_MS);
 
   const nothingYet = data && data.allTime.mealsSaved === 0 && data.allTime.donationsCount === 0;
+  const { user, loading: authLoading } = useAuth();
+  const showJoin = !authLoading && !user; // sign-up button is for visitors only
 
   return (
     <section aria-labelledby="impact-title" className="py-12 sm:py-16">
@@ -110,9 +113,11 @@ export default function ImpactCounters() {
             <div className="rounded-lg border border-dashed border-gray-300 bg-white px-4 py-8 text-center">
               <p className="text-lg font-semibold text-gray-900">The first meals are waiting to be shared.</p>
               <p className="mt-1 text-gray-600">Post your surplus food today and be the first name on the board.</p>
-              <Link to="/register" className={`${linkButton.primary} mt-4`}>
-                Donate surplus food
-              </Link>
+              {showJoin && (
+                <Link to="/register" className={`${linkButton.primary} mt-4`}>
+                  Donate surplus food
+                </Link>
+              )}
             </div>
           )}
 

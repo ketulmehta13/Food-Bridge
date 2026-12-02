@@ -25,6 +25,7 @@ import { resetPublicImpactLimiter, PUBLIC_IMPACT_LIMIT } from '../../src/middlew
 import { adminWriteLimiter, ADMIN_RATE_LIMITS } from '../../src/middlewares/admin.middleware.js';
 import { reportLimiter, REPORT_RATE_LIMIT } from '../../src/middlewares/reportLimits.middleware.js';
 import { Report } from '../../src/models/Report.js';
+import { ClaimRequest } from '../../src/models/ClaimRequest.js';
 import {
   ROLES,
   USER_TYPES,
@@ -60,6 +61,10 @@ const FIXTURES = {
   'POST /api/donor/donations/:id/photos': () => ({ id: ctx.dAvail, files: [JPEG] }),
   'DELETE /api/donor/donations/:id/photos/:photoId': () => ({ id: ctx.dAvail, photoId: ctx.photoId }),
   'POST /api/donor/donations/:id/otp': () => ({ id: ctx.dClaimed, body: {} }),
+  // ---- Part requests (Jay) ----
+  'GET /api/donor/donations/:id/requests': () => ({ id: ctx.dAvail }),
+  'PATCH /api/donor/requests/:id/approve': () => ({ id: ctx.reqA, body: {} }),
+  'PATCH /api/donor/requests/:id/reject': () => ({ id: ctx.reqA, body: { reason: 'Not today' } }),
   'GET /api/notifications/': () => ({}),
   'GET /api/notifications/unread-count': () => ({}),
   'PATCH /api/notifications/read-all': () => ({ body: {} }),
@@ -166,6 +171,7 @@ const snapshot = async () => {
     users: JSON.stringify(await User.find().select('+password role userType verificationStatus isActive').sort({ _id: 1 }).lean()),
     donations: await Donation.countDocuments(),
     reports: JSON.stringify(await Report.find().sort({ _id: 1 }).lean()),
+    requests: JSON.stringify(await ClaimRequest.find().sort({ _id: 1 }).lean()),
     uploads: ctx.storage.uploadCalls,
   };
 };
@@ -199,6 +205,18 @@ describe('attack sweep over every route', () => {
     ctx.reportA = rep.body.data._id;
     ctx.notifA = String((await Notification.create({ user: donorA._id, type: T.GENERAL, title: 'A', message: 'for A' }))._id);
     await Notification.create({ user: donorB._id, type: T.GENERAL, title: 'B', message: 'for B' });
+    // An open part request from the NGO for donorA's available donation.
+    ctx.reqA = String(
+      (
+        await ClaimRequest.create({
+          donation: ctx.dAvail,
+          donor: donorA._id,
+          ngo: ngo._id,
+          items: [{ index: 0, name: 'Veg biryani', unit: 'KG', quantity: 1 }],
+          expiresAt: new Date(Date.now() + 20 * 60 * 1000),
+        })
+      )._id
+    );
     ctx.storage.uploadCalls = 0;
   });
   after(async () => {

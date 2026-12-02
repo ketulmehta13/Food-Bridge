@@ -140,6 +140,12 @@ const donationSchema = new mongoose.Schema(
     expiredAt: Date,
     // Set once by recordImpact() so a donation is counted in impact stats exactly once.
     impactRecordedAt: Date,
+
+    // ---- Partial claims (an NGO asks for part of the food) ----
+    // Donor's choice when posting: approve part requests at once, without asking.
+    autoApprovePartial: { type: Boolean, default: false },
+    // Set on the donation created for an approved part request: the original it was split from.
+    parentDonation: { type: mongoose.Schema.Types.ObjectId, ref: 'Donation', index: true },
   },
   { timestamps: true }
 );

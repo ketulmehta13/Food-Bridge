@@ -36,6 +36,7 @@ export const LIST_FIELDS = {
   'address.city': 1,
   photos: { $slice: 1 },
   createdAt: 1,
+  parentDonation: 1, // set on a part given to an NGO through a part request
 };
 
 const timelineError = (field, message) => ({ location: 'body', field, message });
@@ -137,6 +138,7 @@ export const createDonation = async (donorId, input) => {
     },
     allergenInfo: input.allergenInfo,
     notes: input.notes,
+    autoApprovePartial: input.autoApprovePartial ?? false,
     status: DONATION_STATUS.AVAILABLE,
   });
 
@@ -186,13 +188,19 @@ export const getMyDonation = async (donorId, donationId) => {
   if (!donation) throw ApiError.notFound('Donation not found');
 
   const showClaimer = CLAIMER_VISIBLE.has(donation.status) && donation.claimedBy;
-  const [, history] = await Promise.all([
+  const [, history, parts] = await Promise.all([
     showClaimer
       ? donation.populate({ path: 'claimedBy', select: 'name phone ngoProfile.orgName' })
       : null,
     ClaimHistory.find({ donation: donation._id })
       .select('action reason at -_id')
       .sort({ at: 1, _id: 1 })
+      .lean(),
+    // Parts given to NGOs through approved part requests (newest first).
+    Donation.find({ parentDonation: donation._id, donor: donorId })
+      .select('items totalServings status claimedAt')
+      .sort({ createdAt: -1 })
+      .limit(50)
       .lean(),
   ]);
 
@@ -209,5 +217,5 @@ export const getMyDonation = async (donorId, donationId) => {
       }
     : null;
 
-  return { donation: json, history, pickupOtp };
+  return { donation: json, history, pickupOtp, parts };
 };

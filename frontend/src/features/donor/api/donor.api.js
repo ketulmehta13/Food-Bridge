@@ -32,7 +32,7 @@ export const createDonation = async (body) => dataOf(await api.post('/donor/dona
 export const listMyDonations = async (params) =>
   dataOf(await api.get('/donor/donations', { params: cleanParams(params) }));
 
-/** GET /api/donor/donations/:id -> { donation, history, pickupOtp } */
+/** GET /api/donor/donations/:id -> { donation, history, pickupOtp, parts } */
 export const getMyDonation = async (id) => dataOf(await api.get(donationPath(id)));
 
 /** PATCH /api/donor/donations/:id with only the changed fields. */
@@ -58,6 +58,17 @@ export const deleteDonationPhoto = async (id, photoId) =>
 
 /** POST /api/donor/donations/:id/otp -> { otp, generatedAt, maxAttempts } (only while CLAIMED). */
 export const generatePickupOtp = async (id) => dataOf(await api.post(`${donationPath(id)}/otp`, {}));
+
+/** GET /api/donor/donations/:id/requests -> { items } (NGOs asking for part of the food). */
+export const listDonationRequests = async (id) => dataOf(await api.get(`${donationPath(id)}/requests`));
+
+/** PATCH /api/donor/requests/:id/approve -> { request } (request.resultDonation = the NGO's part). */
+export const approvePartRequest = async (requestId) =>
+  dataOf(await api.patch(`/donor/requests/${encodeURIComponent(requestId)}/approve`, {}));
+
+/** PATCH /api/donor/requests/:id/reject. body: { reason? } -> { request } */
+export const rejectPartRequest = async (requestId, body = {}) =>
+  dataOf(await api.patch(`/donor/requests/${encodeURIComponent(requestId)}/reject`, body));
 
 /** GET /api/donor/summary -> { countsByStatus, activeDonations } */
 export const getDonorSummary = async () => dataOf(await api.get('/donor/summary'));

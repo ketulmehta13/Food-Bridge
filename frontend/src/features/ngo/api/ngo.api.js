@@ -43,6 +43,20 @@ export const releaseClaim = async (id, reason) => {
   return { message: res.data.message };
 };
 
+// ---- Part requests (added by Jay): ask the donor for only some of the food ----
+
+/** POST /api/ngo/donations/:id/requests { items: [{ index, quantity }] } -> { request } + message */
+export const requestPart = async (id, items) => {
+  const res = await api.post(`/ngo/donations/${id}/requests`, { items });
+  return { ...res.data.data, message: res.data.message };
+};
+
+/** DELETE /api/ngo/requests/:id -> { request } */
+export const withdrawPartRequest = async (requestId) => (await api.delete(`/ngo/requests/${requestId}`)).data.data;
+
+/** GET /api/ngo/requests -> { items, pagination }. params: { page, limit, status, donationId } */
+export const getMyPartRequests = async (params) => (await api.get('/ngo/requests', { params })).data.data;
+
 /** GET /api/ngo/claims -> { items, pagination, counts }. params: { page, limit, status } */
 export const getMyClaims = async (params) => (await api.get('/ngo/claims', { params })).data.data;
 

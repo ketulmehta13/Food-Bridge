@@ -10,6 +10,7 @@ import Alert from '@/components/ui/Alert.jsx';
 import EmptyState from '@/components/ui/EmptyState.jsx';
 import PickupOtpForm from '@/features/ngo/components/PickupOtpForm.jsx';
 import DistributionPanel from '@/features/ngo/components/DistributionPanel.jsx';
+import PartRequestPanel from '@/features/ngo/components/PartRequestPanel.jsx';
 import ReportButton from '@/components/shared/ReportButton.jsx';
 import { useSocketEvent } from '@/components/shared/SocketProvider.jsx';
 import useAsync from '@/hooks/useAsync.js';
@@ -200,6 +201,11 @@ export default function NgoDonationDetail() {
         onRefresh={reload}
         onDistributionUpdated={onDistributionUpdated}
       />
+
+      {/* Ask for only part of the food (partial claims, added by Jay) */}
+      {canClaim && donation.totalServings >= 2 && (
+        <PartRequestPanel donation={donation} isVerified={isVerified} onDonationChanged={reload} />
+      )}
 
       {/* Pickup details: only for the NGO that claimed it */}
       {isMine && (
